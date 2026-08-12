@@ -1,9 +1,6 @@
 export const navLinks = [
   { label: 'Home', href: '#home' },
-  { label: 'Academics', href: '#programs' },
-  { label: 'Admissions', href: '#admissions' },
-  { label: 'Updates', href: '#updates' },
-  { label: 'Support', href: '#support' },
+  { label: 'Waste Analytics', href: '#waste' },
 ]
 
 export const quickActions = [

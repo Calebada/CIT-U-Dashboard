@@ -1,4 +1,4 @@
-import { navLinks, quickActions, metrics, programs, updates } from './data'
+import { navLinks, quickActions, metrics } from './data'
 
 function App() {
   return (
