@@ -21,20 +21,20 @@ function App() {
         </nav>
 
         <div className="sidebar-card">
-          <p className="card-heading">Campus updates</p>
-          <p>Announcements, enrollment schedules, and student services in one place.</p>
+          <p className="card-heading">Waste insights</p>
+          <p>Live metrics for recycling, collection routes, and operational performance.</p>
         </div>
       </aside>
 
       <main className="dashboard-main">
         <section className="hero-panel" id="home">
           <div className="hero-copy">
-            <p className="eyebrow">Welcome back</p>
-            <h1>Everything at CIT University built around your success.</h1>
-            <p>Connect to enrollment tools, academic programs, news, and support services from a central student dashboard.</p>
+            <p className="eyebrow">Waste Analytics</p>
+            <h1>Track campus waste performance in one dashboard.</h1>
+            <p>Monitor recycling rates, collection efficiency, and waste reduction trends across the university.</p>
             <div className="hero-actions">
-              <button className="btn primary">Enroll now</button>
-              <button className="btn secondary">View programs</button>
+              <button className="btn primary">Open Waste Analytics</button>
+              <button className="btn secondary">View insights</button>
             </div>
           </div>
 
@@ -69,93 +69,27 @@ function App() {
           </div>
         </section>
 
-        <section className="section-block split-grid" id="admissions">
-          <article className="panel-card highlight">
-            <div className="panel-title">
-              <h2>Admissions snapshot</h2>
-              <span>Open</span>
-            </div>
-            <p>Application is open for the upcoming academic term. Review requirements and submit your enrollment forms online.</p>
-            <button className="btn outline">Start application</button>
-          </article>
-
-          <article className="panel-card">
-            <div className="panel-title">
-              <h2>Scholarships</h2>
-              <span>Available</span>
-            </div>
-            <p>Scholarship opportunities are available for qualified incoming and continuing students.</p>
-            <div className="mini-metrics">
-              <div>
-                <strong>62</strong>
-                <span>Academic awards</span>
-              </div>
-              <div>
-                <strong>34</strong>
-                <span>Financial grants</span>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <section className="section-block" id="programs">
+        <section className="section-block" id="waste">
           <div className="section-header">
             <div>
-              <h2>Explore programs</h2>
-              <p>Browse our flagship academic offerings and choose the path that fits your goals.</p>
+              <h2>Waste Analytics</h2>
+              <p>Monitor waste collection trends, recycling rates, and operational efficiency across the campus.</p>
             </div>
-            <a href="#" className="link-text">All programs</a>
+            <a href="#" className="link-text">View analytics</a>
           </div>
 
-          <div className="program-grid">
-            {programs.map((program) => (
-              <article key={program.name} className="program-card">
-                <h3>{program.name}</h3>
-                <p>{program.description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section-block" id="updates">
-          <div className="section-header">
-            <div>
-              <h2>Latest updates</h2>
-              <p>Stay informed with the newest news and announcements from CIT University.</p>
-            </div>
-            <a href="#" className="link-text">More news</a>
-          </div>
-
-          <div className="updates-grid">
-            {updates.map((item) => (
-              <article key={item.title} className="update-card">
-                <h3>{item.title}</h3>
-                <p>{item.date}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section className="section-block support-block" id="support">
-          <div className="section-header">
-            <div>
-              <h2>Student support</h2>
-              <p>Academic advising, technical help, and campus services for every student.</p>
-            </div>
-          </div>
-
-          <div className="support-grid">
-            <article className="support-card">
-              <h3>Advising</h3>
-              <p>Book sessions with your academic advisor.</p>
+          <div className="waste-grid">
+            <article className="update-card">
+              <h3>Recycling rate</h3>
+              <p>72% of campus waste diverted from landfill.</p>
             </article>
-            <article className="support-card">
-              <h3>IT help</h3>
-              <p>Get fast support for student systems and logins.</p>
+            <article className="update-card">
+              <h3>Collection efficiency</h3>
+              <p>90% of bins serviced on schedule this week.</p>
             </article>
-            <article className="support-card">
-              <h3>Campus services</h3>
-              <p>Find resources for housing, wellness, and events.</p>
+            <article className="update-card">
+              <h3>Waste reduction</h3>
+              <p>18% reduction in single-use plastics compared to last month.</p>
             </article>
           </div>
         </section>
