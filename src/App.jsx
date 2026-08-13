@@ -1,11 +1,12 @@
-import { navLinks, quickActions, metrics } from './data'
+import { navLinks, metrics } from './data'
+import logo from './image/cit logo.png'
 
 function App() {
   return (
     <div className="dashboard-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="logo-circle">C</div>
+          <img src={logo} alt="CIT-U logo" className="brand-logo" />
           <div>
             <p className="sidebar-title">CIT University</p>
             <p className="sidebar-subtitle">Student dashboard</p>
@@ -48,26 +49,7 @@ function App() {
           </div>
         </section>
 
-        <section className="section-block">
-          <div className="section-header">
-            <div>
-              <h2>Quick actions</h2>
-              <p>Fast access to the most important student services.</p>
-            </div>
-          </div>
-
-          <div className="action-grid">
-            {quickActions.map((action) => (
-              <article key={action.title} className="action-card">
-                <div className="action-card-top">
-                  <h3>{action.title}</h3>
-                  <span className="badge">{action.badge}</span>
-                </div>
-                <p>{action.subtitle}</p>
-              </article>
-            ))}
-          </div>
-        </section>
+        {/* Quick actions removed per request */}
 
         <section className="section-block" id="waste">
           <div className="section-header">

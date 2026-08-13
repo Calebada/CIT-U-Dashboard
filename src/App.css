@@ -84,6 +84,15 @@ a.link-text:hover {
   font-weight: 800;
 }
 
+.brand-logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: contain;
+  background: transparent;
+  box-shadow: 0 6px 18px rgba(15,23,42,0.06);
+}
+
 .sidebar-title {
   margin: 0;
   font-size: 1.1rem;
@@ -110,13 +119,15 @@ a.link-text:hover {
   background: transparent;
   font-weight: 600;
   border: 1px solid transparent;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .sidebar-link:hover {
-  background: var(--maroon-soft);
-  color: var(--maroon);
-  border-color: var(--gold-muted);
+  background: var(--maroon);
+  color: #ffffff;
+  border-color: var(--maroon-dark);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(114, 47, 55, 0.12);
 }
 
 .sidebar-link:focus-visible {
