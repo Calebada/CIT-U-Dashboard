@@ -275,8 +275,11 @@ function App() {
         <div className="topbar-left">
           <img src={logo} alt="CIT University Logo" className="sys-logo" />
           <div className="sys-title-group">
-            <span className="sys-title">CIT UNIVERSITY</span>
-            <span className="sys-engine-tag">CAMPUS WASTE & GARBAGE BIN PIN LOCATOR</span>
+            <div className="sys-brand-row">
+              <span className="sys-title">CIT UNIVERSITY</span>
+              <span style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: 'rgba(201,164,74,0.7)', fontWeight: 700, letterSpacing: '0.15em', background: 'rgba(201,164,74,0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(201,164,74,0.2)' }}>CEBU</span>
+            </div>
+            <span className="sys-engine-tag">CAMPUS WASTE &amp; GARBAGE BIN PIN LOCATOR SYSTEM</span>
           </div>
         </div>
 
@@ -535,18 +538,22 @@ function App() {
             <div className="map-canvas-header">
               <div className="map-title-row">
                 <span className="panel-pretitle mono-text">
-                  {mapViewMode === '3D' ? '3D ISOMETRIC ARCHITECTURAL MODEL' : '2D CAD BLUEPRINT'} // FLOOR {activeFloorLevel}
+                  {mapViewMode === '3D' ? '⬡  3D ISOMETRIC ARCHITECTURAL MODEL' : '▦  2D CAD BLUEPRINT'} &nbsp;·&nbsp; FLOOR {activeFloorLevel}
                 </span>
                 <h3 className="panel-title">CIT-U Campus Waste Infrastructure Map</h3>
               </div>
               <div className="map-canvas-legend">
                 <div className="legend-indicator">
                   <span className="legend-red-box"></span>
-                  <span className="mono-text">Red Box Pin = Waste Can Location (Click for Photo)</span>
+                  <span className="mono-text">Bin Pin — Click for Photo</span>
                 </div>
                 <div className="legend-indicator">
                   <span className="legend-bldg-border"></span>
-                  <span className="mono-text">Building Envelope (BuildingFormat.pdf)</span>
+                  <span className="mono-text">Building Envelope</span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.72rem', color: 'rgba(201,164,74,0.8)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                  <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'rgba(201,164,74,0.6)', boxShadow: '0 0 6px rgba(201,164,74,0.6)' }}></span>
+                  ACTIVE FLOOR {activeFloorLevel}
                 </div>
               </div>
             </div>
@@ -559,93 +566,165 @@ function App() {
               >
                 <defs>
                   <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" strokeWidth="0.8" opacity="0.6" />
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="0.8" />
                   </pattern>
                   <pattern id="grid-3d" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#e2e8f0" strokeWidth="0.7" opacity="0.4" />
-                    <circle cx="20" cy="20" r="1" fill="#cbd5e1" opacity="0.5" />
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.06)" strokeWidth="0.7" />
+                    <circle cx="20" cy="20" r="1" fill="rgba(148,163,184,0.15)" />
                   </pattern>
                   <filter id="box-glow" x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#dc2626" floodOpacity="0.4" />
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#f43f5e" floodOpacity="0.7" />
                   </filter>
                   <filter id="box-glow-crit" x="-30%" y="-30%" width="160%" height="160%">
-                    <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#ef4444" floodOpacity="0.8" />
+                    <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#ff1744" floodOpacity="1" />
                   </filter>
                   <filter id="plaque-shadow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#0f172a" floodOpacity="0.3" />
+                    <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000000" floodOpacity="0.6" />
+                  </filter>
+                  <filter id="bldg-glow-gold" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="0" stdDeviation="8" floodColor="#c9a44a" floodOpacity="0.5" />
                   </filter>
 
-                  {/* Building Roof Gradients */}
+                  {/* Building Roof Gradients - Dark architectural palette */}
                   <linearGradient id="grad-allied-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#f0fdfa" />
+                    <stop offset="0%" stopColor="#1e3a5f" />
+                    <stop offset="100%" stopColor="#0f2240" />
                   </linearGradient>
                   <linearGradient id="grad-allied-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ccfbf1" />
-                    <stop offset="100%" stopColor="#99f6e4" />
+                    <stop offset="0%" stopColor="#164e63" />
+                    <stop offset="100%" stopColor="#0c4a6e" />
                   </linearGradient>
 
                   <linearGradient id="grad-me-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#fffbeb" />
+                    <stop offset="0%" stopColor="#3b2a14" />
+                    <stop offset="100%" stopColor="#1c1407" />
                   </linearGradient>
                   <linearGradient id="grad-me-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fef3c7" />
-                    <stop offset="100%" stopColor="#fde68a" />
+                    <stop offset="0%" stopColor="#78350f" />
+                    <stop offset="100%" stopColor="#451a03" />
                   </linearGradient>
 
                   <linearGradient id="grad-rtl-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#f0f9ff" />
+                    <stop offset="0%" stopColor="#1e293b" />
+                    <stop offset="100%" stopColor="#0f172a" />
                   </linearGradient>
                   <linearGradient id="grad-rtl-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#e0f2fe" />
-                    <stop offset="100%" stopColor="#bae6fd" />
+                    <stop offset="0%" stopColor="#1e3a5f" />
+                    <stop offset="100%" stopColor="#0c2952" />
                   </linearGradient>
                   <linearGradient id="grad-rtl-atrium" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#0284c7" stopOpacity="0.1" />
-                    <stop offset="100%" stopColor="#0369a1" stopOpacity="0.22" />
+                    <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.15" />
+                    <stop offset="100%" stopColor="#0284c7" stopOpacity="0.3" />
                   </linearGradient>
 
                   <linearGradient id="grad-nge-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#fff7ed" />
+                    <stop offset="0%" stopColor="#2d1e0f" />
+                    <stop offset="100%" stopColor="#180e07" />
                   </linearGradient>
                   <linearGradient id="grad-nge-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffedd5" />
-                    <stop offset="100%" stopColor="#fed7aa" />
+                    <stop offset="0%" stopColor="#7c3316" />
+                    <stop offset="100%" stopColor="#431407" />
                   </linearGradient>
 
                   <linearGradient id="grad-lrac-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#fefce8" />
+                    <stop offset="0%" stopColor="#2d2a14" />
+                    <stop offset="100%" stopColor="#1a1809" />
                   </linearGradient>
                   <linearGradient id="grad-lrac-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fef08a" />
-                    <stop offset="100%" stopColor="#fde047" />
+                    <stop offset="0%" stopColor="#713f12" />
+                    <stop offset="100%" stopColor="#422007" />
                   </linearGradient>
 
                   <linearGradient id="grad-gle-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#fdf2f4" />
+                    <stop offset="0%" stopColor="#3b1218" />
+                    <stop offset="100%" stopColor="#200a0e" />
                   </linearGradient>
                   <linearGradient id="grad-gle-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffe4e6" />
-                    <stop offset="100%" stopColor="#fecdd3" />
+                    <stop offset="0%" stopColor="#7c1d26" />
+                    <stop offset="100%" stopColor="#4c0d15" />
                   </linearGradient>
 
                   <linearGradient id="grad-acad-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" />
-                    <stop offset="100%" stopColor="#f8fafc" />
+                    <stop offset="0%" stopColor="#1e293b" />
+                    <stop offset="100%" stopColor="#0f172a" />
                   </linearGradient>
                   <linearGradient id="grad-acad-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#e2e8f0" />
-                    <stop offset="100%" stopColor="#cbd5e1" />
+                    <stop offset="0%" stopColor="#334155" />
+                    <stop offset="100%" stopColor="#1e293b" />
+                  </linearGradient>
+
+                  {/* Glass sheen overlay for 3D buildings */}
+                  <linearGradient id="glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.12" />
+                    <stop offset="35%" stopColor="#ffffff" stopOpacity="0.05" />
+                    <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0.08" />
                   </linearGradient>
                 </defs>
 
-                {/* Blueprint background grid */}
-                <rect width="1000" height="600" fill={mapViewMode === '3D' ? 'url(#grid-3d)' : 'url(#grid)'} />
+                {/* Blueprint background grid - invisible since CSS handles it */}
+                <rect width="1000" height="600" fill="transparent" />
+
+                {/* ===== AMBIENT BOKEH GLOW LAYER ===== */}
+                <g pointerEvents="none" opacity="0.6">
+                  <circle cx="80"  cy="80"  r="70" fill="none" stroke="rgba(30,58,95,0.35)"  strokeWidth="0.8" />
+                  <circle cx="80"  cy="80"  r="42" fill="rgba(14,165,233,0.04)" />
+                  <circle cx="920" cy="70"  r="90" fill="none" stroke="rgba(120,29,52,0.25)" strokeWidth="0.8" />
+                  <circle cx="920" cy="70"  r="55" fill="rgba(244,63,94,0.03)" />
+                  <circle cx="920" cy="530" r="80" fill="none" stroke="rgba(59,42,20,0.3)"  strokeWidth="0.8" />
+                  <circle cx="920" cy="530" r="46" fill="rgba(201,164,74,0.04)" />
+                  <circle cx="80"  cy="530" r="65" fill="none" stroke="rgba(59,18,20,0.3)"  strokeWidth="0.8" />
+                  <circle cx="80"  cy="530" r="38" fill="rgba(124,29,38,0.04)" />
+                  <circle cx="500" cy="300" r="120" fill="none" stroke="rgba(30,41,59,0.2)"  strokeWidth="1.2" />
+                </g>
+
+                {/* ===== CAMPUS TITLE WATERMARK ===== */}
+                <g pointerEvents="none">
+                  <text
+                    x="500" y="580"
+                    textAnchor="middle"
+                    fill="rgba(148,163,184,0.12)"
+                    fontSize="18"
+                    fontWeight="900"
+                    fontFamily="Inter, sans-serif"
+                    letterSpacing="5px"
+                  >
+                    CEBU INSTITUTE OF TECHNOLOGY — UNIVERSITY
+                  </text>
+                  <text
+                    x="500" y="596"
+                    textAnchor="middle"
+                    fill="rgba(201,164,74,0.1)"
+                    fontSize="8"
+                    fontWeight="700"
+                    fontFamily="var(--font-mono)"
+                    letterSpacing="3px"
+                  >
+                    CAMPUS WASTE &amp; GARBAGE BIN PIN LOCATOR v2.0
+                  </text>
+                </g>
+
+                {/* Dark Campus Ground Pathways & Landscaping */}
+                <g className="campus-ground-infrastructure" pointerEvents="none">
+                  {/* Subtle dark lawns */}
+                  <rect x="35" y="160" width="145" height="230" rx="14" fill="rgba(20,83,45,0.12)" stroke="rgba(34,197,94,0.12)" strokeWidth="1" />
+                  <rect x="610" y="180" width="105" height="135" rx="12" fill="rgba(20,83,45,0.12)" stroke="rgba(34,197,94,0.12)" strokeWidth="1" />
+
+                  {/* Main North-South Campus Promenade */}
+                  <path d="M 458,20 L 458,485" stroke="rgba(148,163,184,0.12)" strokeWidth="22" strokeLinecap="round" />
+                  <path d="M 458,20 L 458,485" stroke="rgba(201,164,74,0.2)" strokeWidth="1.2" strokeDasharray="8 6" />
+
+                  {/* East-West Concourse */}
+                  <path d="M 120,412 L 820,412" stroke="rgba(148,163,184,0.12)" strokeWidth="20" strokeLinecap="round" />
+                  <path d="M 120,412 L 820,412" stroke="rgba(201,164,74,0.2)" strokeWidth="1.2" strokeDasharray="8 6" />
+
+                  {/* Inter-building walkways */}
+                  <path d="M 250,110 L 250,150" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                  <path d="M 680,110 L 680,180" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                  <path d="M 458,310 L 510,310" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                  <path d="M 680,412 L 745,412" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                  <path d="M 680,520 L 745,520" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                </g>
 
                 {/* Buildings from BuildingFormat.pdf with Unique Architectural Design */}
                 {campusMapData.buildings.map((bldg) => {
@@ -663,11 +742,11 @@ function App() {
                   let px, py, pw, ph, isCompact = false
                   if (bldg.id === 'ALLIED') { px = 86; py = 42; pw = 84; ph = 24; }
                   else if (bldg.id === 'ME') { px = 506; py = 42; pw = 68; ph = 24; }
-                  else if (bldg.id === 'RTL') { px = 304; py = 398; pw = 72; ph = 24; }
+                  else if (bldg.id === 'RTL') { px = 228; py = 158; pw = 72; ph = 24; }
                   else if (bldg.id === 'NGE') { px = 30; py = 438; pw = 74; ph = 24; }
-                  else if (bldg.id === 'LRAC') { px = 509; py = 198; pw = 72; ph = 24; }
+                  else if (bldg.id === 'LRAC') { px = 509; py = 196; pw = 72; ph = 24; }
                   else if (bldg.id === 'GLE') { px = 465; py = 528; pw = 74; ph = 24; }
-                  else if (bldg.id === 'ACAD') { px = 770; py = 355; pw = 78; ph = 24; }
+                  else if (bldg.id === 'ACAD') { px = 780; py = 355; pw = 78; ph = 24; }
 
                   return (
                     <g
@@ -678,6 +757,49 @@ function App() {
                       onMouseLeave={() => setHoveredBuilding(null)}
                       style={{ cursor: 'pointer' }}
                     >
+                      {/* === BUILDING SELECTION AMBIENT HALO GLOW === */}
+                      {isSelected && (
+                        <g pointerEvents="none">
+                          <rect
+                            x={bldg.rect.x - 16}
+                            y={bldg.rect.y - 16}
+                            width={bldg.rect.width + 32}
+                            height={bldg.rect.height + 32}
+                            rx={bldg.id === 'RTL' ? '44' : '16'}
+                            fill="none"
+                            stroke="rgba(201,164,74,0.22)"
+                            strokeWidth="16"
+                            className="bldg-selection-halo"
+                          />
+                          <rect
+                            x={bldg.rect.x - 8}
+                            y={bldg.rect.y - 8}
+                            width={bldg.rect.width + 16}
+                            height={bldg.rect.height + 16}
+                            rx={bldg.id === 'RTL' ? '36' : '10'}
+                            fill="none"
+                            stroke="rgba(201,164,74,0.55)"
+                            strokeWidth="1.5"
+                            strokeDasharray="6 4"
+                            className="bldg-selection-ring"
+                          />
+                        </g>
+                      )}
+                      {/* === BUILDING HOVER AMBIENT PULSE === */}
+                      {isHovered && !isSelected && (
+                        <rect
+                          x={bldg.rect.x - 10}
+                          y={bldg.rect.y - 10}
+                          width={bldg.rect.width + 20}
+                          height={bldg.rect.height + 20}
+                          rx={bldg.id === 'RTL' ? '38' : '12'}
+                          fill="none"
+                          stroke="rgba(201,164,74,0.25)"
+                          strokeWidth="8"
+                          pointerEvents="none"
+                          className="bldg-hover-halo"
+                        />
+                      )}
                       {/* --- 3D ISOMETRIC EXTRUSION LAYERS --- */}
                       {mapViewMode === '3D' && (
                         <>
@@ -838,236 +960,309 @@ function App() {
                         )
                       })}
 
-                      {/* --- UNIQUE ARCHITECTURAL FEATURES PER BUILDING --- */}
+                      {/* Inner Parapet Coping Line for clean modern architectural edge */}
+                      {bldg.id !== 'RTL' && (
+                        <rect
+                          x={bldg.rect.x + 3.5}
+                          y={bldg.rect.y + 3.5}
+                          width={bldg.rect.width - 7}
+                          height={bldg.rect.height - 7}
+                          rx={mapViewMode === '3D' ? '4' : '0'}
+                          fill="none"
+                          stroke={bldg.theme.primary}
+                          strokeWidth="0.8"
+                          strokeOpacity="0.35"
+                          pointerEvents="none"
+                        />
+                      )}
 
-                      {/* 1. ALLIED: Medical Cross Emblem & Teal Ribbon Trim */}
+                      {/* Subtle Architectural Glass Reflection Sheen */}
+                      <rect
+                        x={bldg.rect.x}
+                        y={bldg.rect.y}
+                        width={bldg.rect.width}
+                        height={bldg.rect.height}
+                        rx={bldg.id === 'RTL' ? '28' : (mapViewMode === '3D' ? '6' : '0')}
+                        fill="url(#glass-sheen)"
+                        pointerEvents="none"
+                      />
+
+                      {/* --- UNIQUE MODERN ARCHITECTURAL FEATURES PER BUILDING (NO EMOJIS) --- */}
+
+                      {/* 1. ALLIED: Laboratory Ribbon Glass Skylight & Modern South Canopy */}
                       {bldg.id === 'ALLIED' && (
                         <g pointerEvents="none">
-                          {/* Medical Cross Crest on Upper Left */}
-                          <g transform={`translate(${bldg.rect.x + 12}, ${bldg.rect.y + 10})`}>
-                            <rect width="20" height="20" rx="4" fill="#0d9488" />
-                            <rect x="8" y="4" width="4" height="12" rx="1" fill="#ffffff" />
-                            <rect x="4" y="8" width="12" height="4" rx="1" fill="#ffffff" />
-                          </g>
-                          {/* Modern corridor canopy strip */}
-                          <line
-                            x1={bldg.rect.x + 40}
-                            y1={bldg.rect.y + 36}
-                            x2={bldg.rect.x + bldg.rect.width - 20}
-                            y2={bldg.rect.y + 36}
-                            stroke="#0d9488"
-                            strokeWidth="2"
-                            strokeDasharray="8 4"
-                            opacity="0.6"
+                          {/* Continuous Central Ribbon Skylight Spine */}
+                          <rect
+                            x={bldg.rect.x + 95}
+                            y={bldg.rect.y + 12}
+                            width={bldg.rect.width - 110}
+                            height={14}
+                            rx="3"
+                            fill="rgba(14,165,233,0.25)"
+                            stroke="rgba(56,189,248,0.7)"
+                            strokeWidth="1"
+                          />
+                          {/* Fine Vertical Glass Mullions */}
+                          {Array.from({ length: 9 }).map((_, mi) => (
+                            <line
+                              key={mi}
+                              x1={bldg.rect.x + 115 + mi * 22}
+                              y1={bldg.rect.y + 12}
+                              x2={bldg.rect.x + 115 + mi * 22}
+                              y2={bldg.rect.y + 26}
+                              stroke="rgba(56,189,248,0.5)"
+                              strokeWidth="0.8"
+                            />
+                          ))}
+                          {/* Modern Entrance Portico Threshold Accent */}
+                          <rect
+                            x={bldg.rect.x + 150}
+                            y={bldg.rect.y + bldg.rect.height - 4}
+                            width={50}
+                            height={4}
+                            rx="2"
+                            fill="rgba(56,189,248,0.7)"
                           />
                         </g>
                       )}
 
-                      {/* 2. ME: Industrial Machine Louvers & HVAC Chillers */}
+                      {/* 2. ME: Modern Industrial Sawtooth Skylight Monitors */}
                       {bldg.id === 'ME' && (
                         <g pointerEvents="none">
-                          {/* HVAC Machine Chiller Unit 1 */}
-                          <g transform={`translate(${bldg.rect.x + 20}, ${bldg.rect.y + 10})`}>
-                            <rect width="36" height="20" rx="3" fill="#334155" stroke="#b45309" strokeWidth="1" />
-                            <line x1="6" y1="6" x2="30" y2="6" stroke="#94a3b8" strokeWidth="1.2" />
-                            <line x1="6" y1="10" x2="30" y2="10" stroke="#94a3b8" strokeWidth="1.2" />
-                            <line x1="6" y1="14" x2="30" y2="14" stroke="#94a3b8" strokeWidth="1.2" />
-                          </g>
-                          {/* HVAC Machine Chiller Unit 2 */}
-                          <g transform={`translate(${bldg.rect.x + bldg.rect.width - 60}, ${bldg.rect.y + 10})`}>
-                            <rect width="36" height="20" rx="3" fill="#334155" stroke="#b45309" strokeWidth="1" />
-                            <line x1="6" y1="6" x2="30" y2="6" stroke="#94a3b8" strokeWidth="1.2" />
-                            <line x1="6" y1="10" x2="30" y2="10" stroke="#94a3b8" strokeWidth="1.2" />
-                            <line x1="6" y1="14" x2="30" y2="14" stroke="#94a3b8" strokeWidth="1.2" />
-                          </g>
+                          {/* 3 Modular Engineering Lightwell Monitors */}
+                          {[0, 1, 2].map((i) => {
+                            const mx = bldg.rect.x + 95 + i * 85
+                            return (
+                              <g key={i}>
+                                <rect
+                                  x={mx}
+                                  y={bldg.rect.y + 12}
+                                  width={68}
+                                  height={15}
+                                  rx="2"
+                                  fill="rgba(245,158,11,0.2)"
+                                  stroke="rgba(251,191,36,0.6)"
+                                  strokeWidth="1"
+                                />
+                                <line x1={mx + 17} y1={bldg.rect.y + 12} x2={mx + 17} y2={bldg.rect.y + 27} stroke="rgba(251,191,36,0.45)" strokeWidth="0.8" />
+                                <line x1={mx + 34} y1={bldg.rect.y + 12} x2={mx + 34} y2={bldg.rect.y + 27} stroke="rgba(251,191,36,0.45)" strokeWidth="0.8" />
+                                <line x1={mx + 51} y1={bldg.rect.y + 12} x2={mx + 51} y2={bldg.rect.y + 27} stroke="rgba(251,191,36,0.45)" strokeWidth="0.8" />
+                              </g>
+                            )
+                          })}
+                          {/* Minimalist East Wing Equipment Parapet Zone */}
+                          <rect
+                            x={bldg.rect.x + bldg.rect.width - 48}
+                            y={bldg.rect.y + 12}
+                            width={32}
+                            height={20}
+                            rx="2"
+                            fill="none"
+                            stroke="rgba(251,191,36,0.5)"
+                            strokeWidth="1"
+                            strokeDasharray="3 2"
+                          />
                         </g>
                       )}
 
-                      {/* 3. RTL: Circle Square Building with Hollow Central Courtyard */}
+                      {/* 3. RTL: Modern Tech Quad with Landscaped Courtyard & Reflecting Pool */}
                       {bldg.id === 'RTL' && bldg.innerRect && (
                         <g pointerEvents="none">
-                          {/* Central Tech Courtyard Base (Open Space Ground) */}
+                          {/* Dark courtyard base */}
                           <rect
                             x={bldg.innerRect.x}
                             y={bldg.innerRect.y}
                             width={bldg.innerRect.width}
                             height={bldg.innerRect.height}
                             rx="16"
-                            fill="url(#grad-rtl-atrium)"
-                            stroke="#0284c7"
-                            strokeWidth="1.6"
-                            strokeDasharray={mapViewMode === '3D' ? '6 3' : 'none'}
-                          />
-                          {/* Courtyard Concentric Circular Fountain & Innovation Plaza */}
-                          <circle
-                            cx={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            cy={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            r="34"
-                            fill="none"
-                            stroke="#38bdf8"
-                            strokeWidth="1"
-                            strokeDasharray="4 3"
-                            opacity="0.8"
-                          />
-                          <circle
-                            cx={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            cy={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            r="22"
-                            fill="#e0f2fe"
-                            stroke="#0284c7"
-                            strokeWidth="1.5"
-                          />
-                          <circle
-                            cx={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            cy={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            r="12"
-                            fill="#38bdf8"
-                            stroke="#0369a1"
+                            fill="rgba(15,23,42,0.6)"
+                            stroke="rgba(56,189,248,0.3)"
                             strokeWidth="1.2"
                           />
-                          <circle
-                            cx={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            cy={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            r="5"
-                            fill="#0284c7"
+                          {/* Glowing Reflecting Pool */}
+                          <rect
+                            x={bldg.innerRect.x + 30}
+                            y={bldg.innerRect.y + 35}
+                            width={70}
+                            height={60}
+                            rx="8"
+                            fill="rgba(14,165,233,0.18)"
+                            stroke="rgba(56,189,248,0.6)"
+                            strokeWidth="1.2"
+                          />
+                          {/* Subtle Pool Water Sheen Line */}
+                          <line
+                            x1={bldg.innerRect.x + 42}
+                            y1={bldg.innerRect.y + 65}
+                            x2={bldg.innerRect.x + 88}
+                            y2={bldg.innerRect.y + 65}
+                            stroke="rgba(56,189,248,0.5)"
+                            strokeWidth="1"
+                          />
+                          {/* Paved Walkway Connections */}
+                          <line x1={bldg.innerRect.x} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 30} y2={bldg.innerRect.y + 65} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
+                          <line x1={bldg.innerRect.x + 100} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 130} y2={bldg.innerRect.y + 65} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
+                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 35} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
+                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y + 95} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 130} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
+
+                          {/* Inner Glass Curtain-Wall Perimeter Frame */}
+                          <rect
+                            x={bldg.innerRect.x}
+                            y={bldg.innerRect.y}
+                            width={bldg.innerRect.width}
+                            height={bldg.innerRect.height}
+                            rx="16"
+                            fill="none"
+                            stroke="rgba(56,189,248,0.5)"
+                            strokeWidth="1.6"
                           />
 
-                          {/* Cross-corridor Courtyard Garden Walkways */}
-                          <line
-                            x1={bldg.innerRect.x}
-                            y1={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            x2={bldg.innerRect.x + bldg.innerRect.width / 2 - 22}
-                            y2={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            stroke="#0284c7"
-                            strokeWidth="2"
-                            strokeDasharray="3 2"
-                          />
-                          <line
-                            x1={bldg.innerRect.x + bldg.innerRect.width / 2 + 22}
-                            y1={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            x2={bldg.innerRect.x + bldg.innerRect.width}
-                            y2={bldg.innerRect.y + bldg.innerRect.height / 2}
-                            stroke="#0284c7"
-                            strokeWidth="2"
-                            strokeDasharray="3 2"
-                          />
-                          <line
-                            x1={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            y1={bldg.innerRect.y}
-                            x2={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            y2={bldg.innerRect.y + bldg.innerRect.height / 2 - 22}
-                            stroke="#0284c7"
-                            strokeWidth="2"
-                            strokeDasharray="3 2"
-                          />
-                          <line
-                            x1={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            y1={bldg.innerRect.y + bldg.innerRect.height / 2 + 22}
-                            x2={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            y2={bldg.innerRect.y + bldg.innerRect.height}
-                            stroke="#0284c7"
-                            strokeWidth="2"
-                            strokeDasharray="3 2"
-                          />
-
-                          {/* Open Atrium Typography */}
-                          {/* RTL Center Courtyard Label */}
+                          {/* RTL Center Courtyard Title */}
                           <text
                             x={bldg.innerRect.x + bldg.innerRect.width / 2}
-                            y={bldg.innerRect.y + 24}
-                            fill="#0369a1"
+                            y={bldg.innerRect.y + 22}
+                            fill="rgba(56,189,248,0.7)"
                             fontSize="8"
                             fontWeight="800"
                             textAnchor="middle"
                             fontFamily="var(--font-mono)"
-                            letterSpacing="0.6px"
+                            letterSpacing="1.2px"
                           >
                             RTL COURTYARD
                           </text>
                         </g>
                       )}
 
-                      {/* 4. NGE: Architecture Drafting Bay & Cantilever Trusses */}
+                      {/* 4. NGE: Modernist Architecture Studio Bays & Structural Canopy */}
                       {bldg.id === 'NGE' && (
                         <g pointerEvents="none">
-                          {bldg.innerRect && (
+                          {/* 3 Modular Studio Drafting Bays */}
+                          {[0, 1, 2].map((i) => (
                             <rect
-                              x={bldg.innerRect.x}
-                              y={bldg.innerRect.y}
-                              width={bldg.innerRect.width}
-                              height={bldg.innerRect.height}
-                              rx="3"
-                              fill="#fff7ed"
-                              stroke="#ea580c"
-                              strokeWidth="1.5"
+                              key={i}
+                              x={bldg.rect.x + 16 + i * 36}
+                              y={bldg.rect.y + 18}
+                              width={26}
+                              height={38}
+                              rx="2"
+                              fill="rgba(234,88,12,0.18)"
+                              stroke="rgba(251,146,60,0.55)"
+                              strokeWidth="1"
                             />
-                          )}
-                          {/* Geometric Truss Cross-Braces */}
-                          <line x1={bldg.rect.x + 10} y1={bldg.rect.y + 10} x2={bldg.rect.x + 35} y2={bldg.rect.y + 35} stroke="#ea580c" strokeWidth="1.5" strokeOpacity="0.7" />
-                          <line x1={bldg.rect.x + 35} y1={bldg.rect.y + 10} x2={bldg.rect.x + 10} y2={bldg.rect.y + 35} stroke="#ea580c" strokeWidth="1.5" strokeOpacity="0.7" />
-                          <line x1={bldg.rect.x + 135} y1={bldg.rect.y + 65} x2={bldg.rect.x + 160} y2={bldg.rect.y + 90} stroke="#ea580c" strokeWidth="1.5" strokeOpacity="0.7" />
-                          <line x1={bldg.rect.x + 160} y1={bldg.rect.y + 65} x2={bldg.rect.x + 135} y2={bldg.rect.y + 90} stroke="#ea580c" strokeWidth="1.5" strokeOpacity="0.7" />
+                          ))}
+                          {/* Cantilever Gallery Awning Line */}
+                          <line
+                            x1={bldg.rect.x + 130}
+                            y1={bldg.rect.y + 16}
+                            x2={bldg.rect.x + 130}
+                            y2={bldg.rect.y + 80}
+                            stroke="rgba(251,146,60,0.65)"
+                            strokeWidth="2"
+                            strokeDasharray="4 2"
+                          />
                         </g>
                       )}
 
-                      {/* 5. LRAC: Central Library Circular Reading Dome */}
+                      {/* 5. LRAC: Central Library Elliptical Glass Skylight Dome (Single-Floor) */}
                       {bldg.id === 'LRAC' && (
                         <g pointerEvents="none">
-                          {/* Concentric Golden Dome Rings */}
-                          <circle cx={bldg.rect.x + bldg.rect.width / 2} cy={bldg.rect.y + 120} r="22" fill="#fefce8" stroke="#b8963e" strokeWidth="2" />
-                          <circle cx={bldg.rect.x + bldg.rect.width / 2} cy={bldg.rect.y + 120} r="14" fill="#fef08a" stroke="#854d0e" strokeWidth="1.5" />
-                          <circle cx={bldg.rect.x + bldg.rect.width / 2} cy={bldg.rect.y + 120} r="6" fill="#854d0e" />
-                          {/* Radiant Glass Ribs */}
-                          <line x1={bldg.rect.x + bldg.rect.width / 2 - 22} y1={bldg.rect.y + 120} x2={bldg.rect.x + bldg.rect.width / 2 + 22} y2={bldg.rect.y + 120} stroke="#b8963e" strokeWidth="1.2" />
-                          <line x1={bldg.rect.x + bldg.rect.width / 2} y1={bldg.rect.y + 120 - 22} x2={bldg.rect.x + bldg.rect.width / 2} y2={bldg.rect.y + 120 + 22} stroke="#b8963e" strokeWidth="1.2" />
+                          {/* Elliptical Glass Dome */}
+                          <ellipse
+                            cx={bldg.rect.x + bldg.rect.width / 2}
+                            cy={bldg.rect.y + 120}
+                            rx="22"
+                            ry="32"
+                            fill="rgba(201,164,74,0.15)"
+                            stroke="rgba(201,164,74,0.65)"
+                            strokeWidth="1.6"
+                          />
+                          {/* Spider Glazing Ribs */}
+                          <line x1={bldg.rect.x + bldg.rect.width / 2 - 22} y1={bldg.rect.y + 120} x2={bldg.rect.x + bldg.rect.width / 2 + 22} y2={bldg.rect.y + 120} stroke="rgba(201,164,74,0.5)" strokeWidth="0.9" />
+                          <line x1={bldg.rect.x + bldg.rect.width / 2} y1={bldg.rect.y + 120 - 32} x2={bldg.rect.x + bldg.rect.width / 2} y2={bldg.rect.y + 120 + 32} stroke="rgba(201,164,74,0.5)" strokeWidth="0.9" />
+                          {/* Inner Dome Ring */}
+                          <ellipse
+                            cx={bldg.rect.x + bldg.rect.width / 2}
+                            cy={bldg.rect.y + 120}
+                            rx="12"
+                            ry="18"
+                            fill="none"
+                            stroke="rgba(201,164,74,0.4)"
+                            strokeWidth="1"
+                            strokeDasharray="3 2"
+                          />
+                          {/* Modern Terrace Railing Lines */}
+                          <line x1={bldg.rect.x + 14} y1={bldg.rect.y + 26} x2={bldg.rect.x + 56} y2={bldg.rect.y + 26} stroke="rgba(201,164,74,0.5)" strokeWidth="1" strokeDasharray="4 2" />
+                          <line x1={bldg.rect.x + 14} y1={bldg.rect.y + 214} x2={bldg.rect.x + 56} y2={bldg.rect.y + 214} stroke="rgba(201,164,74,0.5)" strokeWidth="1" strokeDasharray="4 2" />
                         </g>
                       )}
 
-                      {/* 6. GLE: Solar Panel Array & Executive Helipad Emblem */}
+                      {/* 6. GLE: 8-Story Flagship High-Rise Penthouse & Modern Louvers */}
                       {bldg.id === 'GLE' && (
                         <g pointerEvents="none">
-                          {/* Solar Panel Cells (Left Bank) */}
-                          <g transform={`translate(${bldg.rect.x + 18}, ${bldg.rect.y + 10})`}>
-                            <rect width="52" height="24" rx="2" fill="#0f172a" stroke="#0284c7" strokeWidth="1" />
-                            <line x1="17" y1="0" x2="17" y2="24" stroke="#38bdf8" strokeWidth="0.8" />
-                            <line x1="35" y1="0" x2="35" y2="24" stroke="#38bdf8" strokeWidth="0.8" />
-                            <line x1="0" y1="12" x2="52" y2="12" stroke="#38bdf8" strokeWidth="0.8" />
-                          </g>
-
-                          {/* Executive Helipad / Crown Emblem (Center) */}
-                          <g transform={`translate(${bldg.rect.x + bldg.rect.width / 2 - 16}, ${bldg.rect.y + 10})`}>
-                            <circle cx="16" cy="12" r="14" fill="#722f37" stroke="#b8963e" strokeWidth="1.8" />
-                            <circle cx="16" cy="12" r="11" fill="none" stroke="#ffffff" strokeWidth="0.8" strokeDasharray="3 2" />
-                            <text x="16" y="16" fill="#ffffff" fontSize="11" fontWeight="900" textAnchor="middle" fontFamily="Inter, sans-serif">H</text>
-                          </g>
-
-                          {/* Solar Panel Cells (Right Bank) */}
-                          <g transform={`translate(${bldg.rect.x + bldg.rect.width - 70}, ${bldg.rect.y + 10})`}>
-                            <rect width="52" height="24" rx="2" fill="#0f172a" stroke="#0284c7" strokeWidth="1" />
-                            <line x1="17" y1="0" x2="17" y2="24" stroke="#38bdf8" strokeWidth="0.8" />
-                            <line x1="35" y1="0" x2="35" y2="24" stroke="#38bdf8" strokeWidth="0.8" />
-                            <line x1="0" y1="12" x2="52" y2="12" stroke="#38bdf8" strokeWidth="0.8" />
-                          </g>
+                          {/* Observation Deck Perimeter Railing */}
+                          <rect
+                            x={bldg.rect.x + 18}
+                            y={bldg.rect.y + 8}
+                            width={bldg.rect.width - 36}
+                            height={bldg.rect.height - 16}
+                            rx="4"
+                            fill="none"
+                            stroke="rgba(201,164,74,0.45)"
+                            strokeWidth="1"
+                            strokeDasharray="6 3"
+                          />
+                          {/* Rooftop Central Mechanical Penthouse */}
+                          <rect
+                            x={bldg.rect.x + bldg.rect.width / 2 - 40}
+                            y={bldg.rect.y + 14}
+                            width={80}
+                            height={30}
+                            rx="3"
+                            fill="rgba(76,29,34,0.8)"
+                            stroke="rgba(201,164,74,0.7)"
+                            strokeWidth="1.2"
+                          />
+                          {/* Sleek Horizontal Louver Array on Penthouse Roof */}
+                          <line x1={bldg.rect.x + bldg.rect.width / 2 - 32} y1={bldg.rect.y + 22} x2={bldg.rect.x + bldg.rect.width / 2 + 32} y2={bldg.rect.y + 22} stroke="rgba(201,164,74,0.7)" strokeWidth="0.8" />
+                          <line x1={bldg.rect.x + bldg.rect.width / 2 - 32} y1={bldg.rect.y + 29} x2={bldg.rect.x + bldg.rect.width / 2 + 32} y2={bldg.rect.y + 29} stroke="rgba(201,164,74,0.7)" strokeWidth="0.8" />
+                          <line x1={bldg.rect.x + bldg.rect.width / 2 - 32} y1={bldg.rect.y + 36} x2={bldg.rect.x + bldg.rect.width / 2 + 32} y2={bldg.rect.y + 36} stroke="rgba(201,164,74,0.7)" strokeWidth="0.8" />
+                          {/* Vertical High-Rise Glass Facade Mullion Accents */}
+                          <line x1={bldg.rect.x + 80} y1={bldg.rect.y} x2={bldg.rect.x + 80} y2={bldg.rect.y + bldg.rect.height} stroke="rgba(124,29,38,0.6)" strokeWidth="0.8" />
+                          <line x1={bldg.rect.x + 280} y1={bldg.rect.y} x2={bldg.rect.x + 280} y2={bldg.rect.y + bldg.rect.height} stroke="rgba(124,29,38,0.6)" strokeWidth="0.8" />
                         </g>
                       )}
 
-                      {/* 7. ACAD: Sun-Shading Louvers */}
+                      {/* 7. ACAD: Modern Collegiate Academic Wing Bays */}
                       {bldg.id === 'ACAD' && (
                         <g pointerEvents="none">
-                          <g transform={`translate(${bldg.rect.x + bldg.rect.width - 16}, ${bldg.rect.y + 60})`}>
-                            {Array.from({ length: 6 }).map((_, li) => (
-                              <line
-                                key={li}
-                                x1="0"
-                                y1={li * 20}
-                                x2="10"
-                                y2={li * 20 + 8}
-                                stroke="#475569"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                              />
-                            ))}
-                          </g>
+                          {/* 4 Modular Classroom Bays */}
+                          {[0, 1, 2, 3].map((i) => (
+                            <rect
+                              key={i}
+                              x={bldg.rect.x + 18}
+                              y={bldg.rect.y + 45 + i * 44}
+                              width={75}
+                              height={28}
+                              rx="2"
+                              fill="rgba(51,65,85,0.4)"
+                              stroke="rgba(100,116,139,0.5)"
+                              strokeWidth="0.9"
+                            />
+                          ))}
+                          {/* East Facade Sun-Shading Fins */}
+                          {Array.from({ length: 6 }).map((_, li) => (
+                            <line
+                              key={li}
+                              x1={bldg.rect.x + bldg.rect.width - 12}
+                              y1={bldg.rect.y + 50 + li * 24}
+                              x2={bldg.rect.x + bldg.rect.width - 2}
+                              y2={bldg.rect.y + 50 + li * 24}
+                              stroke="rgba(148,163,184,0.6)"
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                            />
+                          ))}
                         </g>
                       )}
 
@@ -1080,18 +1275,25 @@ function App() {
                           width={pw}
                           height={ph}
                           rx="5"
-                          fill="rgba(15, 23, 42, 0.94)"
+                          fill="rgba(10, 15, 30, 0.97)"
                           stroke={bldg.theme.primary}
-                          strokeWidth="1.2"
+                          strokeWidth="1.5"
                         />
-                        {/* Left Theme Stripe */}
+                        {/* Gold Left Theme Stripe */}
                         <rect
                           x={px}
                           y={py}
                           width="3.5"
                           height={ph}
                           rx="1.5"
-                          fill={bldg.theme.primary}
+                          fill="#c9a44a"
+                        />
+                        {/* Gold right corner dot accent */}
+                        <circle
+                          cx={px + pw - 5}
+                          cy={py + ph / 2}
+                          r="2"
+                          fill="rgba(201,164,74,0.5)"
                         />
 
                         {/* Building Name: NGE, RTL, GLE, ALLIED, ME, ACAD, LRAC */}
@@ -1102,16 +1304,16 @@ function App() {
                           fontSize="10"
                           fontWeight="900"
                           fontFamily="var(--font-mono)"
-                          letterSpacing="0.6px"
+                          letterSpacing="1px"
                         >
                           {bldg.shortName}
                         </text>
 
                         {/* Floor Count Tag */}
                         <text
-                          x={px + pw - 7}
+                          x={px + pw - 10}
                           y={py + ph / 2 + 3.5}
-                          fill="#94a3b8"
+                          fill="rgba(201,164,74,0.8)"
                           fontSize="8"
                           fontWeight="700"
                           fontFamily="var(--font-mono)"
@@ -1145,7 +1347,7 @@ function App() {
                         y={pin.y}
                         width={pin.w}
                         height={pin.h}
-                        rx="4"
+                        rx="5"
                         className="pin-red-box"
                         filter="url(#box-glow)"
                       />
@@ -1154,15 +1356,15 @@ function App() {
                       <circle
                         cx={pin.x + pin.w / 2}
                         cy={pin.y + pin.h / 2}
-                        r="4.5"
-                        fill="#ffffff"
+                        r="4"
+                        fill="rgba(255,255,255,0.9)"
                         className="pin-center-dot"
                       />
                       <circle
                         cx={pin.x + pin.w / 2}
                         cy={pin.y + pin.h / 2}
-                        r="2.2"
-                        fill="#dc2626"
+                        r="2"
+                        fill="#ff1744"
                       />
 
                       {/* Clean Pin Number Tag */}
@@ -1187,6 +1389,44 @@ function App() {
                     </g>
                   )
                 })}
+                {/* ===== COMPASS ROSE (top-right corner) ===== */}
+                <g transform="translate(955, 52)" pointerEvents="none">
+                  {/* Outer ring */}
+                  <circle cx="0" cy="0" r="28" fill="rgba(15,23,42,0.8)" stroke="rgba(201,164,74,0.3)" strokeWidth="1" />
+                  <circle cx="0" cy="0" r="22" fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="0.5" />
+                  {/* N arrow */}
+                  <polygon points="0,-20 4,-6 0,-10 -4,-6" fill="rgba(201,164,74,0.9)" />
+                  {/* S arrow */}
+                  <polygon points="0,20 4,6 0,10 -4,6" fill="rgba(148,163,184,0.4)" />
+                  {/* E arrow */}
+                  <polygon points="20,0 6,4 10,0 6,-4" fill="rgba(148,163,184,0.4)" />
+                  {/* W arrow */}
+                  <polygon points="-20,0 -6,4 -10,0 -6,-4" fill="rgba(148,163,184,0.4)" />
+                  {/* Cardinal labels */}
+                  <text x="0" y="-25" textAnchor="middle" fill="rgba(201,164,74,0.9)" fontSize="7" fontWeight="900" fontFamily="var(--font-mono)">N</text>
+                  <text x="0" y="31" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">S</text>
+                  <text x="27" y="2" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">E</text>
+                  <text x="-27" y="2" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">W</text>
+                  {/* Center dot */}
+                  <circle cx="0" cy="0" r="3" fill="rgba(201,164,74,0.8)" />
+                  <circle cx="0" cy="0" r="1.5" fill="rgba(255,255,255,0.9)" />
+                </g>
+
+                {/* ===== SCALE BAR (bottom-left) ===== */}
+                <g transform="translate(24, 556)" pointerEvents="none">
+                  <rect x="0" y="0" width="80" height="6" rx="1" fill="rgba(15,23,42,0.75)" stroke="rgba(148,163,184,0.2)" strokeWidth="0.5" />
+                  <rect x="0" y="0" width="40" height="6" rx="1" fill="rgba(201,164,74,0.5)" />
+                  <rect x="40" y="0" width="40" height="6" fill="rgba(148,163,184,0.25)" />
+                  <text x="0" y="-3" fill="rgba(148,163,184,0.5)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">0</text>
+                  <text x="80" y="-3" textAnchor="end" fill="rgba(148,163,184,0.5)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">50m</text>
+                  <text x="40" y="14" textAnchor="middle" fill="rgba(148,163,184,0.4)" fontSize="5" fontFamily="var(--font-mono)">SCALE REFERENCE</text>
+                </g>
+
+                {/* ===== MAP COORDINATES TAG (bottom-right) ===== */}
+                <g transform="translate(700, 556)" pointerEvents="none">
+                  <rect x="0" y="-8" width="196" height="16" rx="3" fill="rgba(15,23,42,0.6)" stroke="rgba(148,163,184,0.1)" strokeWidth="0.5" />
+                  <text x="8" y="3" fill="rgba(148,163,184,0.45)" fontSize="6.5" fontFamily="var(--font-mono)" fontWeight="600">10.3157° N, 123.8854° E  ·  MANDAUE CAMPUS</text>
+                </g>
               </svg>
 
               {/* Floating Tooltip when hovering a pin */}
