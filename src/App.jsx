@@ -1,20 +1,34 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   campusMapData,
 } from './data'
 import logo from './image/cit logo.png'
 import imgActualBins from './image/bins.jpg'
 
-// Map image lookup for garbage can photos (All bins show the actual CIT-U bins.jpg as requested)
+// Every trash bin in every building displays the 1 picture in the folder (bins.jpg)
+const getPinPhoto = () => imgActualBins
+
 const binImageMap = {
   actual: imgActualBins,
-  hallway: imgActualBins,
-  engineering: imgActualBins,
-  academic: imgActualBins,
 }
 
 // Crisp SVG Icons (Enterprise UI)
 const Icons = {
+  Camera: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+  ),
+  Crosshair: () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="22" y1="12" x2="18" y2="12"></line>
+      <line x1="6" y1="12" x2="2" y2="12"></line>
+      <line x1="12" y1="6" x2="12" y2="2"></line>
+      <line x1="12" y1="22" x2="12" y2="18"></line>
+    </svg>
+  ),
   Server: () => (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="2" width="20" height="8" rx="2" ry="2"></rect>
@@ -164,10 +178,9 @@ const Icons = {
 }
 
 function App() {
-  // Campus Interactive Map State (3D & 2D with Floor-by-Floor Telemetry)
-  const [mapViewMode, setMapViewMode] = useState('3D') // '3D' | '2D'
+  // Campus Interactive Map State (Focused on 3D Isometric View)
+  const mapViewMode = '3D'
   const [activeFloorLevel, setActiveFloorLevel] = useState(1) // 1..8
-  const [show3DStack, setShow3DStack] = useState(false)
   const [selectedMapBuilding, setSelectedMapBuilding] = useState('ALL')
   const [selectedMapFloor, setSelectedMapFloor] = useState('ALL')
   const [mapSearch, setMapSearch] = useState('')
@@ -234,6 +247,11 @@ function App() {
     })
   }, [selectedMapBuilding, selectedMapFloor, activeFloorLevel, mapSearch])
 
+  // Pin currently displayed in the corner photo inspector dock
+  const displayPinForDock = useMemo(() => {
+    return hoveredPin || selectedMapBin || canvasMapPins[0] || null
+  }, [hoveredPin, selectedMapBin, canvasMapPins])
+
   const handleSelectBuildingFromMap = (buildingId) => {
     if (selectedMapBuilding === buildingId) {
       setSelectedMapBuilding('ALL')
@@ -265,6 +283,27 @@ function App() {
       setSelectedMapBin(filteredMapPins[filteredMapPins.length - 1])
     }
   }
+
+  // Keyboard navigation for modal (Esc to close, Left/Right for bin browsing)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (isPhotoZoomed) {
+          setIsPhotoZoomed(false)
+        } else if (selectedMapBin) {
+          setSelectedMapBin(null)
+        }
+      } else if (selectedMapBin && !isPhotoZoomed) {
+        if (e.key === 'ArrowLeft') {
+          handlePrevMapBin()
+        } else if (e.key === 'ArrowRight') {
+          handleNextMapBin()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedMapBin, isPhotoZoomed, filteredMapPins])
 
   return (
     <div className="sys-app-container">
@@ -310,41 +349,12 @@ function App() {
       </header>
 
       <div className="sys-map-module">
-          {/* MAP CONTROLS & FILTER TOOLBAR */}
-          <div className="map-toolbar-panel">
-            <div className="map-toolbar-top">
-              <div className="map-filter-group">
-                <span className="control-label">VIEW MODE:</span>
-                <div className="view-mode-toggle-group">
-                  <button
-                    className={`btn-mode-toggle ${mapViewMode === '3D' ? 'active' : ''}`}
-                    onClick={() => setMapViewMode('3D')}
-                    title="3D Isometric Architectural View with Animated Buildings"
-                  >
-                    <Icons.Box />
-                    <span>3D Isometric</span>
-                  </button>
-                  <button
-                    className={`btn-mode-toggle ${mapViewMode === '2D' ? 'active' : ''}`}
-                    onClick={() => setMapViewMode('2D')}
-                    title="2D CAD Blueprint Layout"
-                  >
-                    <Icons.Layers />
-                    <span>2D Blueprint</span>
-                  </button>
-                  <button
-                    className={`btn-mode-toggle stack-toggle ${show3DStack ? 'active' : ''}`}
-                    onClick={() => setShow3DStack(!show3DStack)}
-                    title="Toggle 3D Exploded Floor Stack Inspector"
-                  >
-                    <Icons.Building />
-                    <span>3D Floor Stack</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="map-filter-group">
-                <span className="control-label">BUILDING SCOPE:</span>
+          {/* STREAMLINED MAP COMMAND DECK */}
+          <div className="map-toolbar-panel modern-deck">
+            {/* ROW 1: BUILDING SCOPE & SEARCH */}
+            <div className="deck-row deck-row-primary">
+              <div className="deck-group building-group">
+                <span className="deck-label mono-text">BUILDINGS</span>
                 <div className="building-pills-wrap">
                   <button
                     className={`building-pill ${selectedMapBuilding === 'ALL' ? 'active' : ''}`}
@@ -370,29 +380,6 @@ function App() {
                 </div>
               </div>
 
-              <div className="map-filter-group">
-                <span className="control-label">FLOOR SELECTION:</span>
-                <div className="floor-pills-wrap">
-                  <button
-                    className={`floor-pill ${selectedMapFloor === 'ALL' ? 'active' : ''}`}
-                    onClick={() => handleFloorChange('ALL')}
-                  >
-                    All Floors
-                  </button>
-                  {availableFloors.map((fl) => (
-                    <button
-                      key={fl}
-                      className={`floor-pill ${selectedMapFloor === String(fl) || (selectedMapFloor === 'ALL' && activeFloorLevel === fl) ? 'active' : ''}`}
-                      onClick={() => handleFloorChange(fl)}
-                    >
-                      {fl}F
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="map-toolbar-bottom">
               <div className="search-input-box map-search">
                 <Icons.Search />
                 <input
@@ -402,150 +389,93 @@ function App() {
                   onChange={(e) => setMapSearch(e.target.value)}
                 />
               </div>
-
-              <div className="map-stats-summary">
-                <span className="stat-item mono-text">
-                  <strong>{canvasMapPins.length}</strong> Pin Locations on Floor {activeFloorLevel}
-                </span>
-                <span className="stat-divider">|</span>
-                <span className="stat-item mono-text">
-                  <strong>{filteredMapPins.length}</strong> Total Campus Pins Mapped
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* ACTIVE FLOOR LEVEL INDICATOR & STEPPER */}
-          <div className="floor-level-indicator-bar">
-            <div className="floor-stepper-left">
-              <span className="stepper-badge mono-text">{mapViewMode === '3D' ? '3D ARCHITECTURAL VIEW' : '2D CAD BLUEPRINT'}</span>
-              <span className="stepper-title">
-                {activeBuilding ? `${activeBuilding.name} — Floor ${activeFloorLevel}` : `Campus View — Active Floor ${activeFloorLevel}`}
-              </span>
-              <span className="stepper-subtext mono-text">
-                {activeBuilding
-                  ? (activeBuilding.id === 'LRAC'
-                    ? 'LRAC: 1 floor (No garbage bins)'
-                    : `Same pin placement pattern replicated on every floor (${activeBuilding.shortName}: ${activeBuilding.floors} floors)`)
-                  : 'Same pin placement pattern replicated on every floor (e.g. GLE: 8 floors, RTL: 4 floors, LRAC: 1 floor / no bins)'}
-              </span>
             </div>
 
-            <div className="floor-stepper-controls">
-              <button
-                className="btn-floor-step"
-                onClick={() => {
-                  const maxFl = activeBuilding?.floors || 8
-                  const next = activeFloorLevel > 1 ? activeFloorLevel - 1 : maxFl
-                  handleFloorChange(next)
-                }}
-                title="Previous Floor"
-              >
-                <Icons.ChevronLeft />
-                <span>Floor {activeFloorLevel > 1 ? activeFloorLevel - 1 : (activeBuilding?.floors || 8)}</span>
-              </button>
+            {/* ROW 2: UNIFIED FLOOR CONTROLS & TELEMETRY */}
+            <div className="deck-row deck-row-secondary">
+              <div className="deck-group floor-group">
+                <span className="deck-label mono-text">FLOOR LEVEL</span>
 
-              <div className="floor-stepper-pill mono-text">
-                LEVEL {activeFloorLevel} / {activeBuilding?.floors || 8}
-              </div>
+                <div className="unified-floor-bar">
+                  <button
+                    className="floor-step-btn prev"
+                    onClick={() => {
+                      const maxFl = activeBuilding?.floors || 8
+                      const next = activeFloorLevel > 1 ? activeFloorLevel - 1 : maxFl
+                      handleFloorChange(next)
+                    }}
+                    title="Previous Floor"
+                  >
+                    <Icons.ChevronLeft />
+                  </button>
 
-              <button
-                className="btn-floor-step"
-                onClick={() => {
-                  const maxFl = activeBuilding?.floors || 8
-                  const next = activeFloorLevel < maxFl ? activeFloorLevel + 1 : 1
-                  handleFloorChange(next)
-                }}
-                title="Next Floor"
-              >
-                <span>Floor {activeFloorLevel < (activeBuilding?.floors || 8) ? activeFloorLevel + 1 : 1}</span>
-                <Icons.ChevronRight />
-              </button>
-            </div>
-          </div>
-
-          {/* 3D EXPLODED FLOOR STACK INSPECTOR (IF TOGGLED OR ACTIVE) */}
-          {show3DStack && (
-            <div className="floor-stack-panel-3d">
-              <div className="stack-header-row">
-                <div>
-                  <span className="panel-pretitle mono-text">MULTI-TIER ELEVATION VIEW</span>
-                  <h4 className="stack-title">
-                    {activeBuilding ? `${activeBuilding.name} 3D Exploded Floor Stack` : 'CIT-U Campus Multi-Floor Tiers'}
-                  </h4>
-                </div>
-                <span className="panel-badge mono-text">CLICK ANY FLOOR TO ACTIVATE PINS</span>
-              </div>
-
-              <div className="stack-plates-container">
-                {availableFloors.slice().reverse().map((fl) => {
-                  const floorPins = campusMapData.pins.filter((p) =>
-                    p.floor === fl && (selectedMapBuilding === 'ALL' || p.buildingId === selectedMapBuilding)
-                  )
-                  const isCurrent = activeFloorLevel === fl
-                  return (
-                    <div
-                      key={fl}
-                      className={`floor-plate-3d ${isCurrent ? 'active' : ''}`}
-                      onClick={() => handleFloorChange(fl)}
+                  <div className="floor-pills-wrap">
+                    <button
+                      className={`floor-pill ${selectedMapFloor === 'ALL' ? 'active' : ''}`}
+                      onClick={() => handleFloorChange('ALL')}
                     >
-                      <div className="plate-level-tag mono-text">
-                        <span className="plate-num">LEVEL {fl}</span>
-                        <span className="plate-pin-count">{floorPins.length} PINS</span>
-                      </div>
-
-                      <div className="plate-pins-preview">
-                        {floorPins.length > 0 ? (
-                          floorPins.map((p) => (
-                            <div
-                              key={p.id}
-                              className="plate-pin-chip"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setSelectedMapBin(p)
-                              }}
-                              title={`Inspect ${p.name}`}
-                            >
-                              <span className="plate-pin-dot"></span>
-                              <span className="mono-text">Pin {p.pinIdx}</span>
-                            </div>
-                          ))
-                        ) : (
-                          <span className="mono-text" style={{ fontSize: '11px', color: '#94a3b8', fontStyle: 'italic' }}>
-                            No garbage bins on this level
-                          </span>
-                        )}
-                      </div>
-
+                      All
+                    </button>
+                    {availableFloors.map((fl) => (
                       <button
-                        className="btn-inspect-floor"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleFloorChange(fl)
-                        }}
+                        key={fl}
+                        className={`floor-pill ${selectedMapFloor === String(fl) || (selectedMapFloor === 'ALL' && activeFloorLevel === fl) ? 'active' : ''}`}
+                        onClick={() => handleFloorChange(fl)}
                       >
-                        {isCurrent ? 'Active Level' : 'Switch to Floor'}
+                        {fl}F
                       </button>
-                    </div>
-                  )
-                })}
+                    ))}
+                  </div>
+
+                  <button
+                    className="floor-step-btn next"
+                    onClick={() => {
+                      const maxFl = activeBuilding?.floors || 8
+                      const next = activeFloorLevel < maxFl ? activeFloorLevel + 1 : 1
+                      handleFloorChange(next)
+                    }}
+                    title="Next Floor"
+                  >
+                    <Icons.ChevronRight />
+                  </button>
+
+                  <div className="floor-level-pill-tag mono-text">
+                    LEVEL {activeFloorLevel} / {activeBuilding?.floors || 8}
+                  </div>
+                </div>
+              </div>
+
+              <div className="deck-telemetry-cluster">
+                <div className="deck-mode-badge mono-text">
+                  <span className="mode-live-dot"></span>
+                  <Icons.Box />
+                  <span>3D ISOMETRIC</span>
+                </div>
+
+                <div className="map-stats-summary-deck mono-text">
+                  <span className="stat-pins"><strong>{canvasMapPins.length}</strong> Pins on F{activeFloorLevel}</span>
+                  <span className="stat-sep">/</span>
+                  <span className="stat-total">{filteredMapPins.length} Total</span>
+                </div>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* MAP CANVAS & INTERACTIVE 3D/2D BLUEPRINT */}
-          <div className={`map-canvas-card ${mapViewMode.toLowerCase()}-mode`}>
+          {/* MAP CANVAS & INTERACTIVE 3D ISOMETRIC ARCHITECTURAL MODEL */}
+          <div className="map-canvas-card 3d-mode">
             <div className="map-canvas-header">
               <div className="map-title-row">
                 <span className="panel-pretitle mono-text">
-                  {mapViewMode === '3D' ? '⬡  3D ISOMETRIC ARCHITECTURAL MODEL' : '▦  2D CAD BLUEPRINT'} &nbsp;·&nbsp; FLOOR {activeFloorLevel}
+                  ⬡  3D ISOMETRIC ARCHITECTURAL MODEL &nbsp;·&nbsp; FLOOR {activeFloorLevel}
                 </span>
                 <h3 className="panel-title">CIT-U Campus Waste Infrastructure Map</h3>
               </div>
               <div className="map-canvas-legend">
                 <div className="legend-indicator">
-                  <span className="legend-red-box"></span>
-                  <span className="mono-text">Bin Pin — Click for Photo</span>
+                  <span className="legend-trash-badge">
+                    <Icons.Trash2 />
+                  </span>
+                  <span className="mono-text">Trash Bin Pin — Click to Display Picture</span>
                 </div>
                 <div className="legend-indicator">
                   <span className="legend-bldg-border"></span>
@@ -565,13 +495,16 @@ function App() {
                 preserveAspectRatio="xMidYMid meet"
               >
                 <defs>
+                  {/* Subtle grid patterns */}
                   <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.08)" strokeWidth="0.8" />
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.06)" strokeWidth="0.7" />
                   </pattern>
                   <pattern id="grid-3d" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.06)" strokeWidth="0.7" />
-                    <circle cx="20" cy="20" r="1" fill="rgba(148,163,184,0.15)" />
+                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(148,163,184,0.05)" strokeWidth="0.6" />
+                    <circle cx="20" cy="20" r="0.8" fill="rgba(148,163,184,0.12)" />
                   </pattern>
+
+                  {/* Filters */}
                   <filter id="box-glow" x="-20%" y="-20%" width="140%" height="140%">
                     <feDropShadow dx="0" dy="2" stdDeviation="3" floodColor="#f43f5e" floodOpacity="0.7" />
                   </filter>
@@ -579,112 +512,135 @@ function App() {
                     <feDropShadow dx="0" dy="0" stdDeviation="6" floodColor="#ff1744" floodOpacity="1" />
                   </filter>
                   <filter id="plaque-shadow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000000" floodOpacity="0.6" />
+                    <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000000" floodOpacity="0.5" />
                   </filter>
                   <filter id="bldg-glow-gold" x="-20%" y="-20%" width="140%" height="140%">
                     <feDropShadow dx="0" dy="0" stdDeviation="8" floodColor="#c9a44a" floodOpacity="0.5" />
                   </filter>
 
-                  {/* Building Roof Gradients - Dark architectural palette */}
+                  {/* ---- CARTOON BUILDING ROOF GRADIENTS (bright & friendly) ---- */}
+
+                  {/* ALLIED — Sky Blue Teal */}
                   <linearGradient id="grad-allied-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#1e3a5f" />
-                    <stop offset="100%" stopColor="#0f2240" />
+                    <stop offset="0%" stopColor="#0ea5e9" />
+                    <stop offset="55%" stopColor="#0284c7" />
+                    <stop offset="100%" stopColor="#075985" />
                   </linearGradient>
                   <linearGradient id="grad-allied-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#164e63" />
-                    <stop offset="100%" stopColor="#0c4a6e" />
+                    <stop offset="0%" stopColor="#38bdf8" />
+                    <stop offset="100%" stopColor="#0ea5e9" />
                   </linearGradient>
 
+                  {/* ME — Warm Amber / Golden */}
                   <linearGradient id="grad-me-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3b2a14" />
-                    <stop offset="100%" stopColor="#1c1407" />
+                    <stop offset="0%" stopColor="#f59e0b" />
+                    <stop offset="55%" stopColor="#d97706" />
+                    <stop offset="100%" stopColor="#b45309" />
                   </linearGradient>
                   <linearGradient id="grad-me-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#78350f" />
-                    <stop offset="100%" stopColor="#451a03" />
+                    <stop offset="0%" stopColor="#fbbf24" />
+                    <stop offset="100%" stopColor="#f59e0b" />
                   </linearGradient>
 
+                  {/* RTL — Deep Indigo / Violet */}
                   <linearGradient id="grad-rtl-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#1e293b" />
-                    <stop offset="100%" stopColor="#0f172a" />
+                    <stop offset="0%" stopColor="#6366f1" />
+                    <stop offset="55%" stopColor="#4f46e5" />
+                    <stop offset="100%" stopColor="#3730a3" />
                   </linearGradient>
                   <linearGradient id="grad-rtl-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#1e3a5f" />
-                    <stop offset="100%" stopColor="#0c2952" />
+                    <stop offset="0%" stopColor="#818cf8" />
+                    <stop offset="100%" stopColor="#6366f1" />
                   </linearGradient>
                   <linearGradient id="grad-rtl-atrium" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.15" />
-                    <stop offset="100%" stopColor="#0284c7" stopOpacity="0.3" />
+                    <stop offset="0%" stopColor="#a5f3fc" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#22d3ee" stopOpacity="0.55" />
                   </linearGradient>
 
+                  {/* NGE — Terracotta / Brick Orange */}
                   <linearGradient id="grad-nge-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#2d1e0f" />
-                    <stop offset="100%" stopColor="#180e07" />
+                    <stop offset="0%" stopColor="#f97316" />
+                    <stop offset="55%" stopColor="#ea580c" />
+                    <stop offset="100%" stopColor="#c2410c" />
                   </linearGradient>
                   <linearGradient id="grad-nge-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#7c3316" />
-                    <stop offset="100%" stopColor="#431407" />
+                    <stop offset="0%" stopColor="#fb923c" />
+                    <stop offset="100%" stopColor="#f97316" />
                   </linearGradient>
 
+                  {/* LRAC — Honey Gold / Warm Yellow */}
                   <linearGradient id="grad-lrac-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#2d2a14" />
-                    <stop offset="100%" stopColor="#1a1809" />
+                    <stop offset="0%" stopColor="#eab308" />
+                    <stop offset="55%" stopColor="#ca8a04" />
+                    <stop offset="100%" stopColor="#a16207" />
                   </linearGradient>
                   <linearGradient id="grad-lrac-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#713f12" />
-                    <stop offset="100%" stopColor="#422007" />
+                    <stop offset="0%" stopColor="#facc15" />
+                    <stop offset="100%" stopColor="#eab308" />
                   </linearGradient>
 
+                  {/* GLE — CIT-U Crimson Maroon */}
                   <linearGradient id="grad-gle-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3b1218" />
-                    <stop offset="100%" stopColor="#200a0e" />
+                    <stop offset="0%" stopColor="#e11d48" />
+                    <stop offset="55%" stopColor="#be123c" />
+                    <stop offset="100%" stopColor="#881337" />
                   </linearGradient>
                   <linearGradient id="grad-gle-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#7c1d26" />
-                    <stop offset="100%" stopColor="#4c0d15" />
+                    <stop offset="0%" stopColor="#f43f5e" />
+                    <stop offset="100%" stopColor="#e11d48" />
                   </linearGradient>
 
+                  {/* ACAD — Slate Blue / Academic */}
                   <linearGradient id="grad-acad-roof" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#1e293b" />
-                    <stop offset="100%" stopColor="#0f172a" />
+                    <stop offset="0%" stopColor="#3b82f6" />
+                    <stop offset="55%" stopColor="#2563eb" />
+                    <stop offset="100%" stopColor="#1d4ed8" />
                   </linearGradient>
                   <linearGradient id="grad-acad-wall" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#334155" />
-                    <stop offset="100%" stopColor="#1e293b" />
+                    <stop offset="0%" stopColor="#60a5fa" />
+                    <stop offset="100%" stopColor="#3b82f6" />
+                  </linearGradient>
+
+                  {/* Cartoon sky background gradient */}
+                  <linearGradient id="cartoon-sky" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#0f172a" />
+                    <stop offset="100%" stopColor="#0c1a2e" />
+                  </linearGradient>
+
+                  {/* Cartoon ground gradient */}
+                  <linearGradient id="cartoon-ground" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#166534" stopOpacity="0.18" />
+                    <stop offset="100%" stopColor="#14532d" stopOpacity="0.08" />
                   </linearGradient>
 
                   {/* Glass sheen overlay for 3D buildings */}
                   <linearGradient id="glass-sheen" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.12" />
-                    <stop offset="35%" stopColor="#ffffff" stopOpacity="0.05" />
-                    <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
-                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0.08" />
+                    <stop offset="0%" stopColor="#ffffff" stopOpacity="0.18" />
+                    <stop offset="40%" stopColor="#ffffff" stopOpacity="0.06" />
+                    <stop offset="65%" stopColor="#ffffff" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#ffffff" stopOpacity="0.04" />
                   </linearGradient>
                 </defs>
 
-                {/* Blueprint background grid - invisible since CSS handles it */}
-                <rect width="1000" height="600" fill="transparent" />
+                {/* ===== CARTOON SKY BASE ===== */}
+                <rect width="1000" height="600" fill="url(#cartoon-sky)" />
 
-                {/* ===== AMBIENT BOKEH GLOW LAYER ===== */}
-                <g pointerEvents="none" opacity="0.6">
-                  <circle cx="80"  cy="80"  r="70" fill="none" stroke="rgba(30,58,95,0.35)"  strokeWidth="0.8" />
-                  <circle cx="80"  cy="80"  r="42" fill="rgba(14,165,233,0.04)" />
-                  <circle cx="920" cy="70"  r="90" fill="none" stroke="rgba(120,29,52,0.25)" strokeWidth="0.8" />
-                  <circle cx="920" cy="70"  r="55" fill="rgba(244,63,94,0.03)" />
-                  <circle cx="920" cy="530" r="80" fill="none" stroke="rgba(59,42,20,0.3)"  strokeWidth="0.8" />
-                  <circle cx="920" cy="530" r="46" fill="rgba(201,164,74,0.04)" />
-                  <circle cx="80"  cy="530" r="65" fill="none" stroke="rgba(59,18,20,0.3)"  strokeWidth="0.8" />
-                  <circle cx="80"  cy="530" r="38" fill="rgba(124,29,38,0.04)" />
-                  <circle cx="500" cy="300" r="120" fill="none" stroke="rgba(30,41,59,0.2)"  strokeWidth="1.2" />
+                {/* ===== AMBIENT BOKEH GLOW LAYER (softer cartoon glow) ===== */}
+                <g pointerEvents="none" opacity="0.55">
+                  <circle cx="80"  cy="80"  r="80" fill="rgba(14,165,233,0.07)" />
+                  <circle cx="920" cy="70"  r="90" fill="rgba(244,63,94,0.06)" />
+                  <circle cx="920" cy="530" r="80" fill="rgba(201,164,74,0.07)" />
+                  <circle cx="80"  cy="530" r="70" fill="rgba(124,29,38,0.06)" />
+                  <circle cx="500" cy="300" r="130" fill="rgba(99,102,241,0.04)" />
                 </g>
 
                 {/* ===== CAMPUS TITLE WATERMARK ===== */}
                 <g pointerEvents="none">
                   <text
-                    x="500" y="580"
+                    x="500" y="582"
                     textAnchor="middle"
-                    fill="rgba(148,163,184,0.12)"
-                    fontSize="18"
+                    fill="rgba(148,163,184,0.1)"
+                    fontSize="16"
                     fontWeight="900"
                     fontFamily="Inter, sans-serif"
                     letterSpacing="5px"
@@ -692,10 +648,10 @@ function App() {
                     CEBU INSTITUTE OF TECHNOLOGY — UNIVERSITY
                   </text>
                   <text
-                    x="500" y="596"
+                    x="500" y="595"
                     textAnchor="middle"
-                    fill="rgba(201,164,74,0.1)"
-                    fontSize="8"
+                    fill="rgba(201,164,74,0.08)"
+                    fontSize="7"
                     fontWeight="700"
                     fontFamily="var(--font-mono)"
                     letterSpacing="3px"
@@ -704,26 +660,53 @@ function App() {
                   </text>
                 </g>
 
-                {/* Dark Campus Ground Pathways & Landscaping */}
+                {/* ===== CARTOON CAMPUS GROUND PATHWAYS & LANDSCAPING ===== */}
                 <g className="campus-ground-infrastructure" pointerEvents="none">
-                  {/* Subtle dark lawns */}
-                  <rect x="35" y="160" width="145" height="230" rx="14" fill="rgba(20,83,45,0.12)" stroke="rgba(34,197,94,0.12)" strokeWidth="1" />
-                  <rect x="610" y="180" width="105" height="135" rx="12" fill="rgba(20,83,45,0.12)" stroke="rgba(34,197,94,0.12)" strokeWidth="1" />
+                  {/* Lush cartoon lawns */}
+                  <rect x="35" y="160" width="145" height="230" rx="16" fill="rgba(22,101,52,0.22)" stroke="rgba(74,222,128,0.18)" strokeWidth="1.5" />
+                  <rect x="610" y="180" width="105" height="135" rx="14" fill="rgba(22,101,52,0.22)" stroke="rgba(74,222,128,0.18)" strokeWidth="1.5" />
 
                   {/* Main North-South Campus Promenade */}
-                  <path d="M 458,20 L 458,485" stroke="rgba(148,163,184,0.12)" strokeWidth="22" strokeLinecap="round" />
-                  <path d="M 458,20 L 458,485" stroke="rgba(201,164,74,0.2)" strokeWidth="1.2" strokeDasharray="8 6" />
+                  <path d="M 458,20 L 458,485" stroke="rgba(148,163,184,0.18)" strokeWidth="24" strokeLinecap="round" />
+                  <path d="M 458,20 L 458,485" stroke="rgba(201,164,74,0.35)" strokeWidth="1.5" strokeDasharray="10 7" />
 
                   {/* East-West Concourse */}
-                  <path d="M 120,412 L 820,412" stroke="rgba(148,163,184,0.12)" strokeWidth="20" strokeLinecap="round" />
-                  <path d="M 120,412 L 820,412" stroke="rgba(201,164,74,0.2)" strokeWidth="1.2" strokeDasharray="8 6" />
+                  <path d="M 120,412 L 820,412" stroke="rgba(148,163,184,0.18)" strokeWidth="22" strokeLinecap="round" />
+                  <path d="M 120,412 L 820,412" stroke="rgba(201,164,74,0.35)" strokeWidth="1.5" strokeDasharray="10 7" />
 
                   {/* Inter-building walkways */}
-                  <path d="M 250,110 L 250,150" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
-                  <path d="M 680,110 L 680,180" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
-                  <path d="M 458,310 L 510,310" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
-                  <path d="M 680,412 L 745,412" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
-                  <path d="M 680,520 L 745,520" stroke="rgba(148,163,184,0.1)" strokeWidth="14" strokeLinecap="round" />
+                  <path d="M 250,110 L 250,150" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,110 L 680,180" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 458,310 L 510,310" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,412 L 745,412" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,520 L 745,520" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+
+                  {/* ==== CARTOON TREES ==== */}
+                  {/* West lawn trees */}
+                  {[[55,200],[55,260],[55,320],[90,220],[90,290],[110,180],[120,350]].map(([tx,ty],i) => (
+                    <g key={`wtree-${i}`}>
+                      {/* Shadow */}
+                      <ellipse cx={tx} cy={ty+18} rx="7" ry="3" fill="rgba(0,0,0,0.18)" />
+                      {/* Trunk */}
+                      <rect x={tx-2} y={ty+8} width="4" height="12" rx="2" fill="#92400e" />
+                      {/* Foliage outer */}
+                      <circle cx={tx} cy={ty} r="12" fill="#16a34a" />
+                      {/* Foliage mid */}
+                      <circle cx={tx-3} cy={ty-4} r="8" fill="#22c55e" />
+                      {/* Foliage highlight */}
+                      <circle cx={tx+2} cy={ty-7} r="5" fill="#4ade80" />
+                    </g>
+                  ))}
+                  {/* East lawn trees */}
+                  {[[625,195],[625,255],[655,215],[670,185],[680,245],[700,200]].map(([tx,ty],i) => (
+                    <g key={`etree-${i}`}>
+                      <ellipse cx={tx} cy={ty+18} rx="7" ry="3" fill="rgba(0,0,0,0.18)" />
+                      <rect x={tx-2} y={ty+8} width="4" height="12" rx="2" fill="#92400e" />
+                      <circle cx={tx} cy={ty} r="11" fill="#16a34a" />
+                      <circle cx={tx-2} cy={ty-3} r="7" fill="#22c55e" />
+                      <circle cx={tx+2} cy={ty-6} r="4.5" fill="#4ade80" />
+                    </g>
+                  ))}
                 </g>
 
                 {/* Buildings from BuildingFormat.pdf with Unique Architectural Design */}
@@ -803,13 +786,13 @@ function App() {
                       {/* --- 3D ISOMETRIC EXTRUSION LAYERS --- */}
                       {mapViewMode === '3D' && (
                         <>
-                          {/* 3D Ground Drop Shadow */}
+                          {/* 3D Ground Drop Shadow - softer cartoon */}
                           <rect
                             x={bldg.rect.x + 8}
-                            y={bldg.rect.y + 12}
+                            y={bldg.rect.y + 14}
                             width={bldg.rect.width + 10}
                             height={bldg.rect.height + 10}
-                            rx={bldg.id === 'RTL' ? '28' : '8'}
+                            rx={bldg.id === 'RTL' ? '32' : '12'}
                             className="bldg-3d-ground-shadow"
                           />
 
@@ -908,7 +891,7 @@ function App() {
                           y={bldg.rect.y}
                           width={bldg.rect.width}
                           height={bldg.rect.height}
-                          rx={mapViewMode === '3D' ? '6' : '0'}
+                          rx={mapViewMode === '3D' ? '10' : '4'}
                           fill={roofFill}
                           stroke={bldg.theme.border}
                           strokeWidth={mapViewMode === '3D' ? '2.4' : '2'}
@@ -1075,36 +1058,44 @@ function App() {
                             y={bldg.innerRect.y}
                             width={bldg.innerRect.width}
                             height={bldg.innerRect.height}
-                            rx="16"
-                            fill="rgba(15,23,42,0.6)"
-                            stroke="rgba(56,189,248,0.3)"
-                            strokeWidth="1.2"
+                            rx="18"
+                            fill="rgba(10,15,45,0.75)"
+                            stroke="rgba(99,102,241,0.5)"
+                            strokeWidth="1.5"
                           />
-                          {/* Glowing Reflecting Pool */}
+                          {/* Glowing Reflecting Pool — indigo/cyan cartoon */}
                           <rect
                             x={bldg.innerRect.x + 30}
                             y={bldg.innerRect.y + 35}
                             width={70}
                             height={60}
-                            rx="8"
-                            fill="rgba(14,165,233,0.18)"
-                            stroke="rgba(56,189,248,0.6)"
-                            strokeWidth="1.2"
+                            rx="10"
+                            fill="rgba(34,211,238,0.22)"
+                            stroke="rgba(99,102,241,0.85)"
+                            strokeWidth="1.8"
                           />
-                          {/* Subtle Pool Water Sheen Line */}
+                          {/* Pool Water Sheen */}
                           <line
                             x1={bldg.innerRect.x + 42}
-                            y1={bldg.innerRect.y + 65}
+                            y1={bldg.innerRect.y + 63}
                             x2={bldg.innerRect.x + 88}
-                            y2={bldg.innerRect.y + 65}
-                            stroke="rgba(56,189,248,0.5)"
+                            y2={bldg.innerRect.y + 63}
+                            stroke="rgba(165,243,252,0.7)"
+                            strokeWidth="1.4"
+                          />
+                          <line
+                            x1={bldg.innerRect.x + 50}
+                            y1={bldg.innerRect.y + 72}
+                            x2={bldg.innerRect.x + 80}
+                            y2={bldg.innerRect.y + 72}
+                            stroke="rgba(165,243,252,0.4)"
                             strokeWidth="1"
                           />
                           {/* Paved Walkway Connections */}
-                          <line x1={bldg.innerRect.x} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 30} y2={bldg.innerRect.y + 65} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
-                          <line x1={bldg.innerRect.x + 100} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 130} y2={bldg.innerRect.y + 65} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
-                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 35} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
-                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y + 95} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 130} stroke="rgba(148,163,184,0.4)" strokeWidth="2.5" />
+                          <line x1={bldg.innerRect.x} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 30} y2={bldg.innerRect.y + 65} stroke="rgba(165,243,252,0.45)" strokeWidth="3" />
+                          <line x1={bldg.innerRect.x + 100} y1={bldg.innerRect.y + 65} x2={bldg.innerRect.x + 130} y2={bldg.innerRect.y + 65} stroke="rgba(165,243,252,0.45)" strokeWidth="3" />
+                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 35} stroke="rgba(165,243,252,0.45)" strokeWidth="3" />
+                          <line x1={bldg.innerRect.x + 65} y1={bldg.innerRect.y + 95} x2={bldg.innerRect.x + 65} y2={bldg.innerRect.y + 130} stroke="rgba(165,243,252,0.45)" strokeWidth="3" />
 
                           {/* Inner Glass Curtain-Wall Perimeter Frame */}
                           <rect
@@ -1112,17 +1103,17 @@ function App() {
                             y={bldg.innerRect.y}
                             width={bldg.innerRect.width}
                             height={bldg.innerRect.height}
-                            rx="16"
+                            rx="18"
                             fill="none"
-                            stroke="rgba(56,189,248,0.5)"
-                            strokeWidth="1.6"
+                            stroke="rgba(129,140,248,0.65)"
+                            strokeWidth="2"
                           />
 
                           {/* RTL Center Courtyard Title */}
                           <text
                             x={bldg.innerRect.x + bldg.innerRect.width / 2}
                             y={bldg.innerRect.y + 22}
-                            fill="rgba(56,189,248,0.7)"
+                            fill="rgba(129,140,248,0.85)"
                             fontSize="8"
                             fontWeight="800"
                             textAnchor="middle"
@@ -1145,10 +1136,10 @@ function App() {
                               y={bldg.rect.y + 18}
                               width={26}
                               height={38}
-                              rx="2"
-                              fill="rgba(234,88,12,0.18)"
-                              stroke="rgba(251,146,60,0.55)"
-                              strokeWidth="1"
+                              rx="3"
+                              fill="rgba(249,115,22,0.28)"
+                              stroke="rgba(251,146,60,0.88)"
+                              strokeWidth="1.3"
                             />
                           ))}
                           {/* Cantilever Gallery Awning Line */}
@@ -1327,10 +1318,13 @@ function App() {
                 })}
 
                 {/* GARBAGE CAN PINS (CLEAN RED BOX PIN WITHOUT GARBAGE CLUTTER) */}
+                {/* GARBAGE CAN TRASH BIN PINS (CLICK TO DISPLAY PICTURE) */}
                 {/* Renders the pins for activeFloorLevel, with exact same placement pattern on each floor */}
                 {canvasMapPins.map((pin) => {
                   const isHovered = hoveredPin?.id === pin.id
                   const isSelected = selectedMapBin?.id === pin.id
+                  const cx = pin.x + pin.w / 2
+                  const cy = pin.y + pin.h / 2
 
                   return (
                     <g
@@ -1341,47 +1335,81 @@ function App() {
                       onMouseLeave={() => setHoveredPin(null)}
                       style={{ cursor: 'pointer' }}
                     >
-                      {/* Solid Red Box Pin Marker (Clean red box pin, NO garbage icon, purely pin location) */}
+                      {/* Generous invisible click/hover hit target area */}
                       <rect
-                        x={pin.x}
-                        y={pin.y}
-                        width={pin.w}
-                        height={pin.h}
-                        rx="5"
-                        className="pin-red-box"
-                        filter="url(#box-glow)"
+                        x={cx - 18}
+                        y={cy - 18}
+                        width="36"
+                        height="44"
+                        fill="transparent"
+                        style={{ pointerEvents: 'all' }}
                       />
 
-                      {/* Clean luminous center pin beacon dot */}
-                      <circle
-                        cx={pin.x + pin.w / 2}
-                        cy={pin.y + pin.h / 2}
-                        r="4"
-                        fill="rgba(255,255,255,0.9)"
-                        className="pin-center-dot"
+                      {/* Trash Bin Pin Badge with Glow */}
+                      <rect
+                        x={cx - 14}
+                        y={cy - 14}
+                        width="28"
+                        height="28"
+                        rx="7"
+                        fill={isSelected ? 'rgba(255, 23, 68, 0.3)' : isHovered ? 'rgba(201, 164, 74, 0.25)' : '#0d1527'}
+                        stroke={isSelected ? '#ff1744' : isHovered ? '#ffd166' : '#c9a44a'}
+                        strokeWidth={isSelected ? '2' : isHovered ? '1.8' : '1.2'}
                       />
-                      <circle
-                        cx={pin.x + pin.w / 2}
-                        cy={pin.y + pin.h / 2}
-                        r="2"
-                        fill="#ff1744"
-                      />
+
+                      {/* Crisp Trash Bin Icon Vector */}
+                      <g transform={`translate(${cx}, ${cy - 1})`} className="trash-bin-glyph">
+                        {/* Lid Handle */}
+                        <path
+                          d="M-3,-8 L-3,-10 L3,-10 L3,-8"
+                          fill="none"
+                          stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'}
+                          strokeWidth="1.3"
+                          strokeLinecap="round"
+                        />
+                        {/* Lid Bar */}
+                        <rect
+                          x="-8"
+                          y="-8"
+                          width="16"
+                          height="2.2"
+                          rx="0.8"
+                          fill={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#c9a44a'}
+                        />
+                        {/* Tapered Bin Body */}
+                        <path
+                          d="M-6.5,-5 L6.5,-5 L5.2,6.5 L-5.2,6.5 Z"
+                          fill={isSelected ? '#ff1744' : isHovered ? '#e11d48' : '#7c2d34'}
+                          stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#c9a44a'}
+                          strokeWidth="1.1"
+                          strokeLinejoin="round"
+                        />
+                        {/* Vertical Fluting Lines */}
+                        <line x1="-2.6" y1="-3" x2="-2" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
+                        <line x1="0" y1="-3" x2="0" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
+                        <line x1="2.6" y1="-3" x2="2" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
+                        {/* Base Wheels */}
+                        <circle cx="-4.2" cy="7.8" r="1.1" fill={isSelected ? '#ffffff' : isHovered ? '#ffd166' : '#94a3b8'} />
+                        <circle cx="4.2" cy="7.8" r="1.1" fill={isSelected ? '#ffffff' : isHovered ? '#ffd166' : '#94a3b8'} />
+                      </g>
 
                       {/* Clean Pin Number Tag */}
-                      <g transform={`translate(${pin.x + pin.w / 2}, ${pin.y + pin.h + 12})`}>
+                      <g transform={`translate(${cx}, ${cy + 21})`}>
                         <rect
-                          x="-14"
-                          y="-7"
-                          width="28"
-                          height="14"
+                          x="-12"
+                          y="-5.5"
+                          width="24"
+                          height="11"
                           rx="3"
                           className="pin-tag-bg"
                         />
                         <text
                           x="0"
-                          y="3.5"
+                          y="2.8"
                           className="pin-tag-text mono-text"
                           textAnchor="middle"
+                          fontSize="6.5"
+                          fontWeight="800"
                         >
                           P{pin.pinIdx}
                         </text>
@@ -1389,6 +1417,7 @@ function App() {
                     </g>
                   )
                 })}
+
                 {/* ===== COMPASS ROSE (top-right corner) ===== */}
                 <g transform="translate(955, 52)" pointerEvents="none">
                   {/* Outer ring */}
@@ -1429,30 +1458,59 @@ function App() {
                 </g>
               </svg>
 
-              {/* Floating Tooltip when hovering a pin */}
+              {/* Ultra-Fast Pin Hover Tooltip (Zero Lag, No Image Thrashing) */}
               {hoveredPin && (
                 <div
-                  className="pin-hover-tooltip"
+                  className="pin-hover-tooltip-clean"
                   style={{
-                    left: `${(hoveredPin.x / 1000) * 100}%`,
-                    top: `${(hoveredPin.y / 600) * 100}%`,
+                    left: `${((hoveredPin.x + hoveredPin.w / 2) / 1000) * 100}%`,
+                    top: `${((hoveredPin.y + hoveredPin.h / 2) / 600) * 100}%`,
                   }}
                 >
-                  <div className="tooltip-thumb-row">
+                  <div className="tooltip-clean-title-row">
+                    <span className="tooltip-clean-badge mono-text">🗑️ BIN P{hoveredPin.pinIdx}</span>
+                    <span className="tooltip-clean-bldg mono-text">{hoveredPin.buildingId} · Floor {hoveredPin.floor}</span>
+                  </div>
+                  <div className="tooltip-clean-wing">{hoveredPin.wing}</div>
+                  <div className="tooltip-clean-hint">Click trash bin to display picture ↗</div>
+                </div>
+              )}
+
+              {/* On-Canvas Pin Photo Preview Dock (Click to display full picture) */}
+              {displayPinForDock && (
+                <div
+                  className="canvas-pin-photo-dock"
+                  onClick={() => setSelectedMapBin(displayPinForDock)}
+                  title="Click trash bin station to display verified picture"
+                >
+                  <div className="dock-photo-frame">
                     <img
-                      src={imgActualBins}
-                      alt={hoveredPin.name}
-                      className="tooltip-thumb"
+                      src={getPinPhoto(displayPinForDock)}
+                      alt={displayPinForDock.name}
+                      className="dock-photo-img"
                     />
-                    <div>
-                      <span className="tooltip-id mono-text">{hoveredPin.id}</span>
-                      <h5 className="tooltip-name">{hoveredPin.name}</h5>
+                    <div className="dock-photo-pill mono-text">
+                      <span className="dock-live-dot"></span>
+                      🗑️ BIN P{displayPinForDock.pinIdx}
+                    </div>
+                    <button className="btn-dock-zoom" title="Click to view picture">
+                      <Icons.Maximize2 />
+                    </button>
+                  </div>
+                  <div className="dock-info">
+                    <div className="dock-title-row">
+                      <span className="dock-bldg-badge">{displayPinForDock.buildingId}</span>
+                      <strong className="dock-name">{displayPinForDock.name}</strong>
+                    </div>
+                    <div className="dock-loc-row mono-text">
+                      <span className="dock-level">Level {displayPinForDock.floor}</span>
+                      <span className="dock-sep">·</span>
+                      <span className="dock-wing-text">{displayPinForDock.wing}</span>
+                    </div>
+                    <div className="dock-action-hint">
+                      Click to display verified 4-stream picture ↗
                     </div>
                   </div>
-                  <div className="tooltip-meta-row">
-                    <span className="tooltip-loc">{hoveredPin.wing}</span>
-                  </div>
-                  <div className="tooltip-action-hint">Click pin to view verified bin photo</div>
                 </div>
               )}
           </div>
@@ -1460,24 +1518,39 @@ function App() {
       </div>
 
       {/* -------------------------------------------------------------
-          GARBAGE CAN PHOTO & PIN LOCATION MODAL (NO DATA, JUST LOCATION & PHOTO)
+          GARBAGE CAN PHOTO & PIN LOCATION MODAL (DARK CINEMATIC DESIGN)
       ------------------------------------------------------------- */}
       {selectedMapBin && (
         <div className="sys-modal-backdrop" onClick={() => setSelectedMapBin(null)}>
           <div className="sys-modal-card bin-photo-modal" onClick={(e) => e.stopPropagation()}>
+            {/* Top Bar Header */}
             <div className="modal-top">
-              <div>
+              <div className="modal-header-left">
                 <div className="modal-pretitle-row">
-                  <span className="modal-pretitle mono-text">CIT-U GARBAGE BIN PIN LOCATION // {selectedMapBin.id}</span>
+                  <span className="modal-pretitle-pill mono-text">
+                    <span className="modal-live-indicator"></span>
+                    PIN {selectedMapBin.id}
+                  </span>
+                  <span className="modal-pretitle mono-text">CIT-U PIN LOCATION INSPECTOR</span>
                 </div>
-                <h3 className="modal-title">{selectedMapBin.name}</h3>
+                <div className="modal-title-wrap">
+                  <h3 className="modal-title">{selectedMapBin.name}</h3>
+                  <div className="modal-badges-row">
+                    <span className="modal-badge-bldg">{selectedMapBin.buildingId}</span>
+                    <span className="modal-badge-floor mono-text">LEVEL {selectedMapBin.floor}</span>
+                    <span className="modal-badge-status mono-text">VERIFIED STATION</span>
+                  </div>
+                </div>
               </div>
               <button
-                className="modal-close"
+                className="modal-close-btn"
                 onClick={() => setSelectedMapBin(null)}
-                title="Close"
+                title="Close (Esc)"
               >
-                ✕
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
               </button>
             </div>
 
@@ -1485,8 +1558,14 @@ function App() {
               {/* LEFT COLUMN: REAL PHOTO VIEW */}
               <div className="bin-modal-photo-column">
                 <div className="bin-photo-container" onClick={() => setIsPhotoZoomed(true)}>
+                  {/* Blueprint Reticle Corners */}
+                  <div className="blueprint-reticle top-left"></div>
+                  <div className="blueprint-reticle top-right"></div>
+                  <div className="blueprint-reticle bottom-left"></div>
+                  <div className="blueprint-reticle bottom-right"></div>
+
                   <img
-                    src={imgActualBins}
+                    src={getPinPhoto(selectedMapBin)}
                     alt={selectedMapBin.name}
                     className="bin-inspection-img"
                   />
@@ -1506,64 +1585,202 @@ function App() {
                   </button>
                 </div>
 
-                <div className="bin-photo-caption">
-                  <div className="caption-header">
-                    <Icons.Info />
-                    <strong>CIT-U 4-Compartment Waste Station</strong>
+                {/* 4-STREAM RECEPTACLE COLOR CODING VISUAL */}
+                <div className="bin-streams-panel">
+                  <div className="streams-header">
+                    <span className="streams-title mono-text">OFFICIAL 4-STREAM CIT-U COLOR CODE</span>
+                    <span className="streams-sub mono-text">Balcony Corridor Standard</span>
                   </div>
-                  <p className="caption-text">
-                    Actual photograph of official CIT-U 4-stream color-coded rolling bins (Green: Biodegradable, Black: Residuals, Red: Recyclables with CIT-U Seal, Yellow: Special). Stationed on the corridor balcony.
-                  </p>
+                  <div className="streams-chips-grid">
+                    <div className="stream-chip bio">
+                      <span className="stream-dot"></span>
+                      <div className="stream-info">
+                        <strong className="stream-name">Biodegradable</strong>
+                        <span className="stream-desc mono-text">Green Receptacle</span>
+                      </div>
+                    </div>
+                    <div className="stream-chip residual">
+                      <span className="stream-dot"></span>
+                      <div className="stream-info">
+                        <strong className="stream-name">Residuals</strong>
+                        <span className="stream-desc mono-text">Black Receptacle</span>
+                      </div>
+                    </div>
+                    <div className="stream-chip recyclables">
+                      <span className="stream-dot"></span>
+                      <div className="stream-info">
+                        <strong className="stream-name">Recyclables</strong>
+                        <span className="stream-desc mono-text">Red · CIT-U Seal</span>
+                      </div>
+                    </div>
+                    <div className="stream-chip special">
+                      <span className="stream-dot"></span>
+                      <div className="stream-info">
+                        <strong className="stream-name">Special Waste</strong>
+                        <span className="stream-desc mono-text">Yellow Receptacle</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
+                {/* PIN CAROUSEL NAVIGATION */}
                 <div className="bin-modal-nav-row">
-                  <button className="btn-nav-pin" onClick={handlePrevMapBin}>
+                  <button className="btn-nav-pin" onClick={handlePrevMapBin} title="Previous pin (Left arrow)">
                     <Icons.ChevronLeft />
-                    <span>Previous</span>
+                    <span>Previous Pin</span>
                   </button>
-                  <span className="nav-pin-counter mono-text">
-                    {filteredMapPins.findIndex((p) => p.id === selectedMapBin.id) + 1} of {filteredMapPins.length}
-                  </span>
-                  <button className="btn-nav-pin" onClick={handleNextMapBin}>
-                    <span>Next</span>
+                  <div className="nav-pin-counter-wrap">
+                    <span className="nav-pin-counter mono-text">
+                      PIN {filteredMapPins.findIndex((p) => p.id === selectedMapBin.id) + 1} OF {filteredMapPins.length}
+                    </span>
+                    <span className="nav-pin-sub mono-text">USE ← / → KEYS</span>
+                  </div>
+                  <button className="btn-nav-pin" onClick={handleNextMapBin} title="Next pin (Right arrow)">
+                    <span>Next Pin</span>
                     <Icons.ChevronRight />
                   </button>
                 </div>
               </div>
 
-              {/* RIGHT COLUMN: PIN LOCATION DETAILS ONLY (NO SENSOR DATA) */}
-              <div className="bin-modal-info-column">
-                <div className="info-block location-block">
-                  <h5 className="info-heading">PIN LOCATION DETAILS</h5>
-                  <div className="info-keyval-grid">
-                    <div className="keyval-item">
-                      <span className="keyval-label">BUILDING:</span>
-                      <strong className="keyval-val text-primary">{selectedMapBin.buildingName}</strong>
+              {/* RIGHT COLUMN: ENHANCED MINIMALIST — Bins 1 & 2 + Floor Gauge + Floor Nav */}
+              <div className="bin-modal-info-column bin-modal-info-minimal">
+
+                {/* Bins 1 & 2 Cards */}
+                <div className="minimal-bins-section">
+                  <div className="minimal-bins-header-row">
+                    <span className="minimal-bins-header">RECEPTACLE STATIONS</span>
+                    <span className="minimal-bins-count mono-text">2 UNITS</span>
+                  </div>
+
+                  <div className="minimal-bins-list">
+                    {/* Bin 1 Card */}
+                    <div className="minimal-bin-chip active">
+                      <div className="minimal-bin-icon-wrap">
+                        <Icons.Trash2 />
+                      </div>
+                      <div className="minimal-bin-chip-info">
+                        <div className="minimal-bin-title-row">
+                          <span className="minimal-bin-chip-num">Bin 1</span>
+                          <span className="minimal-bin-tag primary mono-text">PRIMARY</span>
+                        </div>
+                        <span className="minimal-bin-chip-loc mono-text">
+                          {selectedMapBin.buildingId} · Floor {selectedMapBin.floor} · Corridor
+                        </span>
+                        <div className="minimal-stream-dots" title="4-Stream Receptacles: Bio, Residual, Recycle, Special">
+                          <span className="stream-micro-dot bio" title="Biodegradable (Green)"></span>
+                          <span className="stream-micro-dot residual" title="Residuals (Black)"></span>
+                          <span className="stream-micro-dot recyclables" title="Recyclables (Red)"></span>
+                          <span className="stream-micro-dot special" title="Special (Yellow)"></span>
+                          <span className="stream-micro-label mono-text">4-STREAM</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="keyval-item">
-                      <span className="keyval-label">FLOOR LEVEL:</span>
-                      <strong className="keyval-val mono-text">Floor {selectedMapBin.floor} of {campusMapData.buildings.find(b => b.id === selectedMapBin.buildingId)?.floors || 1}</strong>
-                    </div>
-                    <div className="keyval-item full-width">
-                      <span className="keyval-label">CORRIDOR / WING:</span>
-                      <span className="keyval-val font-semibold">{selectedMapBin.wing}</span>
-                    </div>
-                    <div className="keyval-item full-width">
-                      <span className="keyval-label">FORMAT PLACEMENT:</span>
-                      <span className="keyval-val">BuildingFormat.pdf Placement (Same pattern on every floor)</span>
+
+                    {/* Bin 2 Card */}
+                    <div className="minimal-bin-chip secondary">
+                      <div className="minimal-bin-icon-wrap">
+                        <Icons.Trash2 />
+                      </div>
+                      <div className="minimal-bin-chip-info">
+                        <div className="minimal-bin-title-row">
+                          <span className="minimal-bin-chip-num">Bin 2</span>
+                          <span className="minimal-bin-tag secondary mono-text">COMPANION</span>
+                        </div>
+                        <span className="minimal-bin-chip-loc mono-text">
+                          {selectedMapBin.buildingId} · Floor {selectedMapBin.floor} · Wing Bay
+                        </span>
+                        <div className="minimal-stream-dots" title="4-Stream Receptacles: Bio, Residual, Recycle, Special">
+                          <span className="stream-micro-dot bio" title="Biodegradable (Green)"></span>
+                          <span className="stream-micro-dot residual" title="Residuals (Black)"></span>
+                          <span className="stream-micro-dot recyclables" title="Recyclables (Red)"></span>
+                          <span className="stream-micro-dot special" title="Special (Yellow)"></span>
+                          <span className="stream-micro-label mono-text">4-STREAM</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* ACTIONS ROW */}
-                <div className="bin-modal-actions">
-                  <button
-                    className="btn-sys primary full-width"
-                    onClick={() => setSelectedMapBin(null)}
-                  >
-                    <span>Back to Campus Map</span>
-                  </button>
-                </div>
+                {/* Architectural Floor Number Badge with Gauge */}
+                {(() => {
+                  const bldg = campusMapData.buildings.find(b => b.id === selectedMapBin.buildingId)
+                  const totalFloors = bldg?.floors || 1
+                  const currentFloor = selectedMapBin.floor
+                  const allPinsForBuilding = campusMapData.pins.filter(p => p.buildingId === selectedMapBin.buildingId && p.pinIdx === selectedMapBin.pinIdx)
+
+                  return (
+                    <>
+                      <div className="minimal-floor-badge">
+                        <div className="minimal-floor-badge-left">
+                          <span className="minimal-floor-label mono-text">BUILDING ELEVATION</span>
+                          <div className="minimal-floor-display">
+                            <span className="minimal-floor-num">{currentFloor}</span>
+                            <div className="minimal-floor-meta">
+                              <span className="minimal-floor-text">FLOOR</span>
+                              <span className="minimal-floor-of mono-text">OF {totalFloors} {totalFloors === 1 ? 'LEVEL' : 'LEVELS'}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Segmented Floor Level Gauge */}
+                        <div className="minimal-floor-gauge-col">
+                          <span className="gauge-label mono-text">TIER</span>
+                          <div className="minimal-floor-gauge">
+                            {Array.from({ length: totalFloors }, (_, i) => i + 1).map(fl => (
+                              <div
+                                key={fl}
+                                className={`minimal-gauge-bar ${fl === currentFloor ? 'active' : ''} ${fl < currentFloor ? 'passed' : ''}`}
+                                title={`Level ${fl}`}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Floor Switcher Buttons */}
+                      <div className="minimal-floor-switcher">
+                        <div className="minimal-switcher-header">
+                          <span className="minimal-switcher-label mono-text">SWITCH FLOOR LEVEL</span>
+                          <span className="minimal-switcher-hint mono-text">{bldg?.name || selectedMapBin.buildingId}</span>
+                        </div>
+                        <div className="minimal-floor-btns">
+                          {Array.from({ length: totalFloors }, (_, i) => i + 1).map(fl => {
+                            const pinOnFloor = allPinsForBuilding.find(p => p.floor === fl)
+                            const isCurrent = fl === currentFloor
+                            return (
+                              <button
+                                key={fl}
+                                className={`minimal-floor-btn ${isCurrent ? 'active' : ''}`}
+                                onClick={() => {
+                                  if (pinOnFloor) setSelectedMapBin(pinOnFloor)
+                                  setActiveFloorLevel(fl)
+                                }}
+                                title={`Switch to Floor ${fl}`}
+                              >
+                                <span className="floor-btn-prefix">F</span>
+                                <span className="floor-btn-num">{fl}</span>
+                                {isCurrent && <span className="floor-btn-dot"></span>}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    </>
+                  )
+                })()}
+
+                {/* Close Button */}
+                <button
+                  className="minimal-close-btn"
+                  onClick={() => setSelectedMapBin(null)}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                  </svg>
+                  <span>Return to Campus Map</span>
+                </button>
+
               </div>
             </div>
           </div>
@@ -1574,19 +1791,25 @@ function App() {
       {isPhotoZoomed && selectedMapBin && (
         <div className="photo-lightbox-backdrop" onClick={() => setIsPhotoZoomed(false)}>
           <div className="lightbox-content" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={binImageMap[selectedMapBin.imageType] || imgActualBins}
-              alt={selectedMapBin.name}
-              className="lightbox-full-img"
-            />
             <div className="lightbox-bar">
-              <div>
-                <span className="mono-text font-bold">{selectedMapBin.id} — {selectedMapBin.name}</span>
-                <div className="lightbox-sub">{selectedMapBin.location}</div>
+              <div className="lightbox-info">
+                <span className="lightbox-tag mono-text">{selectedMapBin.id}</span>
+                <span className="lightbox-title font-bold">{selectedMapBin.name}</span>
+                <span className="lightbox-sub mono-text">{selectedMapBin.buildingName} · Floor {selectedMapBin.floor} · {selectedMapBin.wing}</span>
               </div>
-              <button className="btn-sys secondary" onClick={() => setIsPhotoZoomed(false)}>
-                Close Preview
+              <button className="lightbox-close-btn" onClick={() => setIsPhotoZoomed(false)} title="Close Preview (Esc)">
+                ✕ Close
               </button>
+            </div>
+            <div className="lightbox-img-wrapper">
+              <img
+                src={getPinPhoto(selectedMapBin)}
+                alt={selectedMapBin.name}
+                className="lightbox-full-img"
+              />
+            </div>
+            <div className="lightbox-footer mono-text">
+              CIT-U OFFICIAL RECEPTACLE PHOTOGRAPH · 4-STREAM BALCONY PLACEMENT
             </div>
           </div>
         </div>
