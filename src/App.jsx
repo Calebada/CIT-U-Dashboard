@@ -3,7 +3,19 @@ import {
   campusMapData,
 } from './data'
 import logo from './image/cit logo.png'
-import imgActualBins from './image/bins.jpg'
+import imgActualBins from './image/realtrash.jpg'
+import campusReferenceImage from './image/wewe.png'
+
+const buildingBinCounts = {
+  ALLIED: 3,
+  SAL: 3,
+  ME: 2,
+  ELEM: 3,
+  RTL: 5,
+  NGE: 2,
+  GLE: 2,
+  ACAD: 3,
+}
 
 // Every trash bin in every building displays the 1 picture in the folder (bins.jpg)
 const getPinPhoto = () => imgActualBins
@@ -11,6 +23,56 @@ const getPinPhoto = () => imgActualBins
 const binImageMap = {
   actual: imgActualBins,
 }
+
+const getReferencePinPosition = (pin) => {
+  const leftByBuilding = {
+    ALLIED: ['20%', '27%', '34%', '41%', '48%'],
+    SAL: [],
+    ME: [],
+    ELEM: [],
+    RTL: ['42%', '55%', '48%', '35%'],
+    NGE: ['17%', '24%'],
+    GLE: ['57%', '69%'],
+    ACAD: ['76%', '82%'],
+  }
+
+  const topByBuilding = {
+    ALLIED: ['62%', '62%', '62%', '62%', '62%'],
+    SAL: [],
+    ME: [],
+    ELEM: [],
+    RTL: ['18%', '30%', '42%', '30%'],
+    NGE: ['66%', '58%'],
+    GLE: ['50%', '57%'],
+    ACAD: ['62%', '70%'],
+  }
+  const pinIndex = pin.pinIdx - 1
+  return {
+    left: leftByBuilding[pin.buildingId]?.[pinIndex] || '50%',
+    top: topByBuilding[pin.buildingId]?.[pinIndex] || '50%',
+  }
+}
+
+const BrightWasteBinIcon = ({ size = 18 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 28 32"
+    fill="none"
+    aria-hidden="true"
+  >
+    <ellipse cx="14" cy="29" rx="11" ry="2" fill="#1f2937" opacity="0.14" />
+    <rect x="5" y="8" width="18" height="20" rx="3" fill="#ffffff" stroke="#263445" strokeWidth="1.2" />
+    <path d="M5 13h18" stroke="#263445" strokeWidth="1.2" />
+    <rect x="7" y="14.5" width="3.5" height="11" rx="1" fill="#22c55e" />
+    <rect x="10.5" y="14.5" width="3.5" height="11" rx="1" fill="#38bdf8" />
+    <rect x="14" y="14.5" width="3.5" height="11" rx="1" fill="#ef4444" />
+    <rect x="17.5" y="14.5" width="3.5" height="11" rx="1" fill="#facc15" />
+    <rect x="4" y="5" width="20" height="4.5" rx="2" fill="#263445" />
+    <rect x="9" y="2.5" width="10" height="3.5" rx="1.7" fill="#c69f49" stroke="#263445" strokeWidth="0.8" />
+    <circle cx="14" cy="11" r="1.2" fill="#263445" />
+  </svg>
+)
 
 // Crisp SVG Icons (Enterprise UI)
 const Icons = {
@@ -188,6 +250,15 @@ function App() {
   const [hoveredPin, setHoveredPin] = useState(null)
   const [hoveredBuilding, setHoveredBuilding] = useState(null)
   const [isPhotoZoomed, setIsPhotoZoomed] = useState(false)
+  const [isNgeFloorModalOpen, setIsNgeFloorModalOpen] = useState(false)
+  const [ngeSelectedFloor, setNgeSelectedFloor] = useState(1)
+  const [isRtlFloorModalOpen, setIsRtlFloorModalOpen] = useState(false)
+  const [rtlSelectedFloor, setRtlSelectedFloor] = useState(1)
+  const [isAlliedFloorModalOpen, setIsAlliedFloorModalOpen] = useState(false)
+  const [alliedSelectedFloor, setAlliedSelectedFloor] = useState(1)
+  const [buildingFloorModal, setBuildingFloorModal] = useState(null)
+  const [selectedBuildingFloor, setSelectedBuildingFloor] = useState('ALL')
+  const [buildingBinGallery, setBuildingBinGallery] = useState(null)
 
   // Active building metadata
   const activeBuilding = useMemo(() => {
@@ -253,15 +324,12 @@ function App() {
   }, [hoveredPin, selectedMapBin, canvasMapPins])
 
   const handleSelectBuildingFromMap = (buildingId) => {
-    if (selectedMapBuilding === buildingId) {
-      setSelectedMapBuilding('ALL')
-      setSelectedMapFloor('ALL')
-      setActiveFloorLevel(1)
-    } else {
-      setSelectedMapBuilding(buildingId)
-      setSelectedMapFloor('ALL')
-      setActiveFloorLevel(1)
-    }
+    setSelectedMapBuilding(buildingId)
+    setSelectedMapFloor('ALL')
+    setActiveFloorLevel(1)
+    setSelectedBuildingFloor('ALL')
+    setBuildingBinGallery(null)
+    setBuildingFloorModal(buildingId)
   }
 
   const handleNextMapBin = () => {
@@ -290,6 +358,8 @@ function App() {
       if (e.key === 'Escape') {
         if (isPhotoZoomed) {
           setIsPhotoZoomed(false)
+        } else if (buildingFloorModal) {
+          setBuildingFloorModal(null)
         } else if (selectedMapBin) {
           setSelectedMapBin(null)
         }
@@ -303,7 +373,7 @@ function App() {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [selectedMapBin, isPhotoZoomed, filteredMapPins])
+  }, [selectedMapBin, isPhotoZoomed, buildingFloorModal, filteredMapPins])
 
   return (
     <div className="sys-app-container">
@@ -318,16 +388,7 @@ function App() {
               <span className="sys-title">CIT UNIVERSITY</span>
               <span style={{ fontSize: '0.6rem', fontFamily: 'var(--font-mono)', color: 'rgba(201,164,74,0.7)', fontWeight: 700, letterSpacing: '0.15em', background: 'rgba(201,164,74,0.1)', padding: '2px 8px', borderRadius: '4px', border: '1px solid rgba(201,164,74,0.2)' }}>CEBU</span>
             </div>
-            <span className="sys-engine-tag">CAMPUS WASTE &amp; GARBAGE BIN PIN LOCATOR SYSTEM</span>
-          </div>
-        </div>
-
-        <div className="topbar-center">
-          <div className="sys-telemetry-pill">
-            <span className="sys-live-dot"></span>
-            <span className="mono-text">{campusMapData.pins.length} ACTIVE PINS MAPPED // {campusMapData.buildings.length} BUILDINGS</span>
-            <span className="pill-divider">|</span>
-            <span className="mono-text">LEVELS 1 TO 8</span>
+            <span className="sys-engine-tag">CAMPUS BUILDING DIRECTORY</span>
           </div>
         </div>
 
@@ -445,50 +506,60 @@ function App() {
                 </div>
               </div>
 
-              <div className="deck-telemetry-cluster">
-                <div className="deck-mode-badge mono-text">
-                  <span className="mode-live-dot"></span>
-                  <Icons.Box />
-                  <span>3D ISOMETRIC</span>
-                </div>
-
-                <div className="map-stats-summary-deck mono-text">
-                  <span className="stat-pins"><strong>{canvasMapPins.length}</strong> Pins on F{activeFloorLevel}</span>
-                  <span className="stat-sep">/</span>
-                  <span className="stat-total">{filteredMapPins.length} Total</span>
-                </div>
-              </div>
             </div>
           </div>
 
           {/* MAP CANVAS & INTERACTIVE 3D ISOMETRIC ARCHITECTURAL MODEL */}
           <div className="map-canvas-card 3d-mode">
-            <div className="map-canvas-header">
-              <div className="map-title-row">
-                <span className="panel-pretitle mono-text">
-                  ⬡  3D ISOMETRIC ARCHITECTURAL MODEL &nbsp;·&nbsp; FLOOR {activeFloorLevel}
-                </span>
-                <h3 className="panel-title">CIT-U Campus Waste Infrastructure Map</h3>
-              </div>
-              <div className="map-canvas-legend">
-                <div className="legend-indicator">
-                  <span className="legend-trash-badge">
-                    <Icons.Trash2 />
-                  </span>
-                  <span className="mono-text">Trash Bin Pin — Click to Display Picture</span>
-                </div>
-                <div className="legend-indicator">
-                  <span className="legend-bldg-border"></span>
-                  <span className="mono-text">Building Envelope</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.72rem', color: 'rgba(201,164,74,0.8)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                  <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'rgba(201,164,74,0.6)', boxShadow: '0 0 6px rgba(201,164,74,0.6)' }}></span>
-                  ACTIVE FLOOR {activeFloorLevel}
-                </div>
-              </div>
-            </div>
-
             <div className="campus-map-interactive-viewport">
+              <div className="campus-reference-stage">
+                <img
+                  src={campusReferenceImage}
+                  alt="CIT University 3D campus model"
+                  className="campus-reference-image"
+                  draggable="false"
+                />
+
+                {campusMapData.buildings
+                  .filter((building) => selectedMapBuilding === 'ALL' || building.id === selectedMapBuilding)
+                  .map((building) => (
+                    <button
+                      key={`reference-building-${building.id}`}
+                      type="button"
+                      className={`reference-building-label ${selectedMapBuilding === building.id ? 'active' : ''}`}
+                      style={{
+                        left: ({
+                          ALLIED: '16%',
+                          ME: '49%',
+                          SAL: '49%',
+                          ELEM: '69%',
+                          RTL: '41%',
+                          NGE: '24%',
+                          GLE: '67%',
+                          ACAD: '84%',
+                        })[building.id],
+                        top: ({
+                          ALLIED: '36%',
+                          ME: '11%',
+                          SAL: '23%',
+                          ELEM: '18%',
+                          RTL: '39%',
+                          NGE: '68%',
+                          GLE: '39%',
+                          ACAD: '55%',
+                        })[building.id],
+                      }}
+                      onClick={() => handleSelectBuildingFromMap(building.id)}
+                      title={`View ${building.name}`}
+                    >
+                      <span>{building.shortName}</span>
+                      <small>{building.floors}F</small>
+                    </button>
+                  ))}
+
+
+              </div>
+
               <svg
                 viewBox="0 0 1000 600"
                 className={`campus-blueprint-svg ${mapViewMode === '3D' ? 'svg-3d-view' : 'svg-2d-view'}`}
@@ -603,14 +674,14 @@ function App() {
 
                   {/* Cartoon sky background gradient */}
                   <linearGradient id="cartoon-sky" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#0f172a" />
-                    <stop offset="100%" stopColor="#0c1a2e" />
+                    <stop offset="0%" stopColor="#f8fbff" />
+                    <stop offset="100%" stopColor="#eaf3f8" />
                   </linearGradient>
 
                   {/* Cartoon ground gradient */}
                   <linearGradient id="cartoon-ground" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#166534" stopOpacity="0.18" />
-                    <stop offset="100%" stopColor="#14532d" stopOpacity="0.08" />
+                    <stop offset="0%" stopColor="#d9eee2" stopOpacity="0.70" />
+                    <stop offset="100%" stopColor="#edf7f1" stopOpacity="0.55" />
                   </linearGradient>
 
                   {/* Glass sheen overlay for 3D buildings */}
@@ -627,11 +698,11 @@ function App() {
 
                 {/* ===== AMBIENT BOKEH GLOW LAYER (softer cartoon glow) ===== */}
                 <g pointerEvents="none" opacity="0.55">
-                  <circle cx="80"  cy="80"  r="80" fill="rgba(14,165,233,0.07)" />
-                  <circle cx="920" cy="70"  r="90" fill="rgba(244,63,94,0.06)" />
-                  <circle cx="920" cy="530" r="80" fill="rgba(201,164,74,0.07)" />
-                  <circle cx="80"  cy="530" r="70" fill="rgba(124,29,38,0.06)" />
-                  <circle cx="500" cy="300" r="130" fill="rgba(99,102,241,0.04)" />
+                  <circle cx="80"  cy="80"  r="80" fill="rgba(56,189,248,0.10)" />
+                  <circle cx="920" cy="70"  r="90" fill="rgba(244,190,190,0.12)" />
+                  <circle cx="920" cy="530" r="80" fill="rgba(201,164,74,0.10)" />
+                  <circle cx="80"  cy="530" r="70" fill="rgba(146,39,53,0.07)" />
+                  <circle cx="500" cy="300" r="130" fill="rgba(129,140,248,0.06)" />
                 </g>
 
                 {/* ===== CAMPUS TITLE WATERMARK ===== */}
@@ -639,7 +710,7 @@ function App() {
                   <text
                     x="500" y="582"
                     textAnchor="middle"
-                    fill="rgba(148,163,184,0.1)"
+                    fill="rgba(101,117,138,0.18)"
                     fontSize="16"
                     fontWeight="900"
                     fontFamily="Inter, sans-serif"
@@ -650,7 +721,7 @@ function App() {
                   <text
                     x="500" y="595"
                     textAnchor="middle"
-                    fill="rgba(201,164,74,0.08)"
+                    fill="rgba(128,96,31,0.16)"
                     fontSize="7"
                     fontWeight="700"
                     fontFamily="var(--font-mono)"
@@ -663,23 +734,23 @@ function App() {
                 {/* ===== CARTOON CAMPUS GROUND PATHWAYS & LANDSCAPING ===== */}
                 <g className="campus-ground-infrastructure" pointerEvents="none">
                   {/* Lush cartoon lawns */}
-                  <rect x="35" y="160" width="145" height="230" rx="16" fill="rgba(22,101,52,0.22)" stroke="rgba(74,222,128,0.18)" strokeWidth="1.5" />
-                  <rect x="610" y="180" width="105" height="135" rx="14" fill="rgba(22,101,52,0.22)" stroke="rgba(74,222,128,0.18)" strokeWidth="1.5" />
+                  <rect x="35" y="160" width="145" height="230" rx="16" fill="#dff1e7" stroke="#aed8c2" strokeWidth="1.5" />
+                  <rect x="610" y="180" width="105" height="135" rx="14" fill="#dff1e7" stroke="#aed8c2" strokeWidth="1.5" />
 
                   {/* Main North-South Campus Promenade */}
-                  <path d="M 458,20 L 458,485" stroke="rgba(148,163,184,0.18)" strokeWidth="24" strokeLinecap="round" />
-                  <path d="M 458,20 L 458,485" stroke="rgba(201,164,74,0.35)" strokeWidth="1.5" strokeDasharray="10 7" />
+                  <path d="M 458,20 L 458,485" stroke="#dce4ec" strokeWidth="24" strokeLinecap="round" />
+                  <path d="M 458,20 L 458,485" stroke="#c5a65f" strokeWidth="1.5" strokeDasharray="10 7" />
 
                   {/* East-West Concourse */}
-                  <path d="M 120,412 L 820,412" stroke="rgba(148,163,184,0.18)" strokeWidth="22" strokeLinecap="round" />
-                  <path d="M 120,412 L 820,412" stroke="rgba(201,164,74,0.35)" strokeWidth="1.5" strokeDasharray="10 7" />
+                  <path d="M 120,412 L 820,412" stroke="#dce4ec" strokeWidth="22" strokeLinecap="round" />
+                  <path d="M 120,412 L 820,412" stroke="#c5a65f" strokeWidth="1.5" strokeDasharray="10 7" />
 
                   {/* Inter-building walkways */}
-                  <path d="M 250,110 L 250,150" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
-                  <path d="M 680,110 L 680,180" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
-                  <path d="M 458,310 L 510,310" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
-                  <path d="M 680,412 L 745,412" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
-                  <path d="M 680,520 L 745,520" stroke="rgba(148,163,184,0.15)" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 250,110 L 250,150" stroke="#e1e7ed" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,110 L 680,180" stroke="#e1e7ed" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 458,310 L 510,310" stroke="#e1e7ed" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,412 L 745,412" stroke="#e1e7ed" strokeWidth="15" strokeLinecap="round" />
+                  <path d="M 680,520 L 745,520" stroke="#e1e7ed" strokeWidth="15" strokeLinecap="round" />
 
                   {/* ==== CARTOON TREES ==== */}
                   {/* West lawn trees */}
@@ -724,7 +795,9 @@ function App() {
                   // Custom architectural plaque coordinates for each building
                   let px, py, pw, ph, isCompact = false
                   if (bldg.id === 'ALLIED') { px = 86; py = 42; pw = 84; ph = 24; }
-                  else if (bldg.id === 'ME') { px = 506; py = 42; pw = 68; ph = 24; }
+                  else if (bldg.id === 'SAL') { px = 390; py = 42; pw = 68; ph = 24; }
+                  else if (bldg.id === 'ME') { px = 390; py = 20; pw = 68; ph = 24; }
+                  else if (bldg.id === 'ELEM') { px = 650; py = 42; pw = 68; ph = 24; }
                   else if (bldg.id === 'RTL') { px = 228; py = 158; pw = 72; ph = 24; }
                   else if (bldg.id === 'NGE') { px = 30; py = 438; pw = 74; ph = 24; }
                   else if (bldg.id === 'LRAC') { px = 509; py = 196; pw = 72; ph = 24; }
@@ -1059,8 +1132,8 @@ function App() {
                             width={bldg.innerRect.width}
                             height={bldg.innerRect.height}
                             rx="18"
-                            fill="rgba(10,15,45,0.75)"
-                            stroke="rgba(99,102,241,0.5)"
+                            fill="#edf3fb"
+                            stroke="rgba(99,102,241,0.45)"
                             strokeWidth="1.5"
                           />
                           {/* Glowing Reflecting Pool — indigo/cyan cartoon */}
@@ -1266,7 +1339,7 @@ function App() {
                           width={pw}
                           height={ph}
                           rx="5"
-                          fill="rgba(10, 15, 30, 0.97)"
+                          fill="#ffffff"
                           stroke={bldg.theme.primary}
                           strokeWidth="1.5"
                         />
@@ -1291,7 +1364,7 @@ function App() {
                         <text
                           x={px + 9}
                           y={py + ph / 2 + 3.8}
-                          fill="#ffffff"
+                          fill="#344054"
                           fontSize="10"
                           fontWeight="900"
                           fontFamily="var(--font-mono)"
@@ -1317,112 +1390,12 @@ function App() {
                   )
                 })}
 
-                {/* GARBAGE CAN PINS (CLEAN RED BOX PIN WITHOUT GARBAGE CLUTTER) */}
-                {/* GARBAGE CAN TRASH BIN PINS (CLICK TO DISPLAY PICTURE) */}
-                {/* Renders the pins for activeFloorLevel, with exact same placement pattern on each floor */}
-                {canvasMapPins.map((pin) => {
-                  const isHovered = hoveredPin?.id === pin.id
-                  const isSelected = selectedMapBin?.id === pin.id
-                  const cx = pin.x + pin.w / 2
-                  const cy = pin.y + pin.h / 2
-
-                  return (
-                    <g
-                      key={pin.id}
-                      className={`map-pin-anchor ${isHovered ? 'hovered' : ''} ${isSelected ? 'selected' : ''}`}
-                      onClick={() => setSelectedMapBin(pin)}
-                      onMouseEnter={() => setHoveredPin(pin)}
-                      onMouseLeave={() => setHoveredPin(null)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      {/* Generous invisible click/hover hit target area */}
-                      <rect
-                        x={cx - 18}
-                        y={cy - 18}
-                        width="36"
-                        height="44"
-                        fill="transparent"
-                        style={{ pointerEvents: 'all' }}
-                      />
-
-                      {/* Trash Bin Pin Badge with Glow */}
-                      <rect
-                        x={cx - 14}
-                        y={cy - 14}
-                        width="28"
-                        height="28"
-                        rx="7"
-                        fill={isSelected ? 'rgba(255, 23, 68, 0.3)' : isHovered ? 'rgba(201, 164, 74, 0.25)' : '#0d1527'}
-                        stroke={isSelected ? '#ff1744' : isHovered ? '#ffd166' : '#c9a44a'}
-                        strokeWidth={isSelected ? '2' : isHovered ? '1.8' : '1.2'}
-                      />
-
-                      {/* Crisp Trash Bin Icon Vector */}
-                      <g transform={`translate(${cx}, ${cy - 1})`} className="trash-bin-glyph">
-                        {/* Lid Handle */}
-                        <path
-                          d="M-3,-8 L-3,-10 L3,-10 L3,-8"
-                          fill="none"
-                          stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'}
-                          strokeWidth="1.3"
-                          strokeLinecap="round"
-                        />
-                        {/* Lid Bar */}
-                        <rect
-                          x="-8"
-                          y="-8"
-                          width="16"
-                          height="2.2"
-                          rx="0.8"
-                          fill={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#c9a44a'}
-                        />
-                        {/* Tapered Bin Body */}
-                        <path
-                          d="M-6.5,-5 L6.5,-5 L5.2,6.5 L-5.2,6.5 Z"
-                          fill={isSelected ? '#ff1744' : isHovered ? '#e11d48' : '#7c2d34'}
-                          stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#c9a44a'}
-                          strokeWidth="1.1"
-                          strokeLinejoin="round"
-                        />
-                        {/* Vertical Fluting Lines */}
-                        <line x1="-2.6" y1="-3" x2="-2" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
-                        <line x1="0" y1="-3" x2="0" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
-                        <line x1="2.6" y1="-3" x2="2" y2="4" stroke={isSelected ? '#ffffff' : isHovered ? '#ffffff' : '#f7e8c0'} strokeWidth="0.9" strokeLinecap="round" opacity="0.9" />
-                        {/* Base Wheels */}
-                        <circle cx="-4.2" cy="7.8" r="1.1" fill={isSelected ? '#ffffff' : isHovered ? '#ffd166' : '#94a3b8'} />
-                        <circle cx="4.2" cy="7.8" r="1.1" fill={isSelected ? '#ffffff' : isHovered ? '#ffd166' : '#94a3b8'} />
-                      </g>
-
-                      {/* Clean Pin Number Tag */}
-                      <g transform={`translate(${cx}, ${cy + 21})`}>
-                        <rect
-                          x="-12"
-                          y="-5.5"
-                          width="24"
-                          height="11"
-                          rx="3"
-                          className="pin-tag-bg"
-                        />
-                        <text
-                          x="0"
-                          y="2.8"
-                          className="pin-tag-text mono-text"
-                          textAnchor="middle"
-                          fontSize="6.5"
-                          fontWeight="800"
-                        >
-                          P{pin.pinIdx}
-                        </text>
-                      </g>
-                    </g>
-                  )
-                })}
 
                 {/* ===== COMPASS ROSE (top-right corner) ===== */}
                 <g transform="translate(955, 52)" pointerEvents="none">
                   {/* Outer ring */}
-                  <circle cx="0" cy="0" r="28" fill="rgba(15,23,42,0.8)" stroke="rgba(201,164,74,0.3)" strokeWidth="1" />
-                  <circle cx="0" cy="0" r="22" fill="none" stroke="rgba(148,163,184,0.15)" strokeWidth="0.5" />
+                  <circle cx="0" cy="0" r="28" fill="#f8fbff" stroke="#d7c38e" strokeWidth="1" />
+                  <circle cx="0" cy="0" r="22" fill="none" stroke="#ccd7e2" strokeWidth="0.5" />
                   {/* N arrow */}
                   <polygon points="0,-20 4,-6 0,-10 -4,-6" fill="rgba(201,164,74,0.9)" />
                   {/* S arrow */}
@@ -1432,10 +1405,10 @@ function App() {
                   {/* W arrow */}
                   <polygon points="-20,0 -6,4 -10,0 -6,-4" fill="rgba(148,163,184,0.4)" />
                   {/* Cardinal labels */}
-                  <text x="0" y="-25" textAnchor="middle" fill="rgba(201,164,74,0.9)" fontSize="7" fontWeight="900" fontFamily="var(--font-mono)">N</text>
-                  <text x="0" y="31" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">S</text>
-                  <text x="27" y="2" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">E</text>
-                  <text x="-27" y="2" textAnchor="middle" fill="rgba(148,163,184,0.55)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">W</text>
+                  <text x="0" y="-25" textAnchor="middle" fill="#80601f" fontSize="7" fontWeight="900" fontFamily="var(--font-mono)">N</text>
+                  <text x="0" y="31" textAnchor="middle" fill="#65758a" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">S</text>
+                  <text x="27" y="2" textAnchor="middle" fill="#65758a" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">E</text>
+                  <text x="-27" y="2" textAnchor="middle" fill="#65758a" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">W</text>
                   {/* Center dot */}
                   <circle cx="0" cy="0" r="3" fill="rgba(201,164,74,0.8)" />
                   <circle cx="0" cy="0" r="1.5" fill="rgba(255,255,255,0.9)" />
@@ -1443,79 +1416,116 @@ function App() {
 
                 {/* ===== SCALE BAR (bottom-left) ===== */}
                 <g transform="translate(24, 556)" pointerEvents="none">
-                  <rect x="0" y="0" width="80" height="6" rx="1" fill="rgba(15,23,42,0.75)" stroke="rgba(148,163,184,0.2)" strokeWidth="0.5" />
-                  <rect x="0" y="0" width="40" height="6" rx="1" fill="rgba(201,164,74,0.5)" />
-                  <rect x="40" y="0" width="40" height="6" fill="rgba(148,163,184,0.25)" />
-                  <text x="0" y="-3" fill="rgba(148,163,184,0.5)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">0</text>
-                  <text x="80" y="-3" textAnchor="end" fill="rgba(148,163,184,0.5)" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">50m</text>
-                  <text x="40" y="14" textAnchor="middle" fill="rgba(148,163,184,0.4)" fontSize="5" fontFamily="var(--font-mono)">SCALE REFERENCE</text>
+                  <rect x="0" y="0" width="80" height="6" rx="1" fill="#eef3f7" stroke="#cad5df" strokeWidth="0.5" />
+                  <rect x="0" y="0" width="40" height="6" rx="1" fill="#dac58a" />
+                  <rect x="40" y="0" width="40" height="6" fill="#cbd7e2" />
+                  <text x="0" y="-3" fill="#65758a" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">0</text>
+                  <text x="80" y="-3" textAnchor="end" fill="#65758a" fontSize="6" fontWeight="700" fontFamily="var(--font-mono)">50m</text>
+                  <text x="40" y="14" textAnchor="middle" fill="#65758a" fontSize="5" fontFamily="var(--font-mono)">SCALE REFERENCE</text>
                 </g>
 
                 {/* ===== MAP COORDINATES TAG (bottom-right) ===== */}
                 <g transform="translate(700, 556)" pointerEvents="none">
-                  <rect x="0" y="-8" width="196" height="16" rx="3" fill="rgba(15,23,42,0.6)" stroke="rgba(148,163,184,0.1)" strokeWidth="0.5" />
-                  <text x="8" y="3" fill="rgba(148,163,184,0.45)" fontSize="6.5" fontFamily="var(--font-mono)" fontWeight="600">10.3157° N, 123.8854° E  ·  MANDAUE CAMPUS</text>
+                  <rect x="0" y="-8" width="196" height="16" rx="3" fill="#f8fbff" stroke="#dde5ec" strokeWidth="0.5" />
+                  <text x="8" y="3" fill="#65758a" fontSize="6.5" fontFamily="var(--font-mono)" fontWeight="600">10.3157° N, 123.8854° E  ·  MANDAUE CAMPUS</text>
                 </g>
               </svg>
 
-              {/* Ultra-Fast Pin Hover Tooltip (Zero Lag, No Image Thrashing) */}
-              {hoveredPin && (
-                <div
-                  className="pin-hover-tooltip-clean"
-                  style={{
-                    left: `${((hoveredPin.x + hoveredPin.w / 2) / 1000) * 100}%`,
-                    top: `${((hoveredPin.y + hoveredPin.h / 2) / 600) * 100}%`,
-                  }}
-                >
-                  <div className="tooltip-clean-title-row">
-                    <span className="tooltip-clean-badge mono-text">🗑️ BIN P{hoveredPin.pinIdx}</span>
-                    <span className="tooltip-clean-bldg mono-text">{hoveredPin.buildingId} · Floor {hoveredPin.floor}</span>
-                  </div>
-                  <div className="tooltip-clean-wing">{hoveredPin.wing}</div>
-                  <div className="tooltip-clean-hint">Click trash bin to display picture ↗</div>
-                </div>
-              )}
-
-              {/* On-Canvas Pin Photo Preview Dock (Click to display full picture) */}
-              {displayPinForDock && (
-                <div
-                  className="canvas-pin-photo-dock"
-                  onClick={() => setSelectedMapBin(displayPinForDock)}
-                  title="Click trash bin station to display verified picture"
-                >
-                  <div className="dock-photo-frame">
-                    <img
-                      src={getPinPhoto(displayPinForDock)}
-                      alt={displayPinForDock.name}
-                      className="dock-photo-img"
-                    />
-                    <div className="dock-photo-pill mono-text">
-                      <span className="dock-live-dot"></span>
-                      🗑️ BIN P{displayPinForDock.pinIdx}
-                    </div>
-                    <button className="btn-dock-zoom" title="Click to view picture">
-                      <Icons.Maximize2 />
-                    </button>
-                  </div>
-                  <div className="dock-info">
-                    <div className="dock-title-row">
-                      <span className="dock-bldg-badge">{displayPinForDock.buildingId}</span>
-                      <strong className="dock-name">{displayPinForDock.name}</strong>
-                    </div>
-                    <div className="dock-loc-row mono-text">
-                      <span className="dock-level">Level {displayPinForDock.floor}</span>
-                      <span className="dock-sep">·</span>
-                      <span className="dock-wing-text">{displayPinForDock.wing}</span>
-                    </div>
-                    <div className="dock-action-hint">
-                      Click to display verified 4-stream picture ↗
-                    </div>
-                  </div>
-                </div>
-              )}
           </div>
         </div>
       </div>
+
+      {buildingFloorModal && (
+        <div className="building-gallery-backdrop" onClick={() => setBuildingFloorModal(null)}>
+          <div className="building-gallery-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="building-gallery-header">
+              <div>
+                <span className="nge-floor-modal-code">{buildingFloorModal}</span>
+                <h3>Waste Bin Locations</h3>
+              </div>
+              <div className="building-gallery-header-actions">
+                <button
+                  type="button"
+                  className="building-gallery-back"
+                  onClick={() => {
+                    setBuildingFloorModal(null)
+                    setSelectedMapBuilding('ALL')
+                    setSelectedMapFloor('ALL')
+                    setActiveFloorLevel(1)
+                    setSelectedBuildingFloor('ALL')
+                  }}
+                >
+                  ← Back to All Buildings
+                </button>
+                <button
+                  type="button"
+                  className="nge-floor-modal-close"
+                  onClick={() => setBuildingFloorModal(null)}
+                  aria-label="Close bin gallery"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="building-gallery-floor-tabs">
+              <button
+                type="button"
+                className={selectedBuildingFloor === 'ALL' ? 'active' : ''}
+                onClick={() => {
+                  setSelectedBuildingFloor('ALL')
+                  setSelectedMapFloor('ALL')
+                }}
+              >
+                All Floors
+              </button>
+              {Array.from(
+                { length: campusMapData.buildings.find((building) => building.id === buildingFloorModal)?.floors || 1 },
+                (_, index) => index + 1
+              ).map((floor) => (
+                <button
+                  key={`gallery-floor-${buildingFloorModal}-${floor}`}
+                  type="button"
+                  className={selectedBuildingFloor === floor ? 'active' : ''}
+                  onClick={() => {
+                    setSelectedBuildingFloor(floor)
+                    setActiveFloorLevel(floor)
+                    setSelectedMapFloor(String(floor))
+                  }}
+                >
+                  Floor {floor}
+                </button>
+              ))}
+            </div>
+
+            <div className="building-bin-gallery-grid">
+              {(() => {
+                const building = campusMapData.buildings.find((item) => item.id === buildingFloorModal)
+                const floors = building?.floors || 1
+                const binsPerFloor = buildingBinCounts[buildingFloorModal] || 1
+                const visibleFloors = selectedBuildingFloor === 'ALL'
+                  ? Array.from({ length: floors }, (_, index) => index + 1)
+                  : [selectedBuildingFloor]
+
+                return visibleFloors.flatMap((floor) =>
+                  Array.from({ length: binsPerFloor }, (_, index) => (
+                    <div
+                      key={`gallery-bin-${buildingFloorModal}-${floor}-${index + 1}`}
+                      className="building-bin-photo-card"
+                    >
+                      <img src={imgActualBins} alt={`${buildingFloorModal} Floor ${floor} Bin ${index + 1}`} />
+                      <div className="building-bin-photo-footer">
+                        <strong>Bin {index + 1}</strong>
+                        <span>Floor {floor}</span>
+                      </div>
+                    </div>
+                  ))
+                )
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* -------------------------------------------------------------
           GARBAGE CAN PHOTO & PIN LOCATION MODAL (DARK CINEMATIC DESIGN)
@@ -1526,13 +1536,6 @@ function App() {
             {/* Top Bar Header */}
             <div className="modal-top">
               <div className="modal-header-left">
-                <div className="modal-pretitle-row">
-                  <span className="modal-pretitle-pill mono-text">
-                    <span className="modal-live-indicator"></span>
-                    PIN {selectedMapBin.id}
-                  </span>
-                  <span className="modal-pretitle mono-text">CIT-U PIN LOCATION INSPECTOR</span>
-                </div>
                 <div className="modal-title-wrap">
                   <h3 className="modal-title">{selectedMapBin.name}</h3>
                   <div className="modal-badges-row">
