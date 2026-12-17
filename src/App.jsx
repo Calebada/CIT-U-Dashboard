@@ -378,8 +378,8 @@ function App() {
     [selectedMapBin?.id],
   )
   const selectedWasteTrend = useMemo(() => {
-    const lastWeek = Math.floor(Math.random() * 61) + 30
-    const thisWeek = Math.floor(Math.random() * (lastWeek - 1)) + 1
+    const lastWeek = Math.floor(Math.random() * 9) + 2
+    const thisWeek = Math.floor(Math.random() * Math.min(5, lastWeek - 1)) + 1
     return {
       lastWeek,
       thisWeek,
