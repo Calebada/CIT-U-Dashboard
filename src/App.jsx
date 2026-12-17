@@ -4,6 +4,7 @@ import {
 } from './data'
 import logo from './image/cit logo.png'
 import imgActualBins from './image/realtrash.jpg'
+import imgThisWeekTrash from './image/thisweektrash.jpg'
 import campusReferenceImage from './image/wewe.png'
 
 const buildingBinCounts = {
@@ -17,8 +18,7 @@ const buildingBinCounts = {
   ACAD: 3,
 }
 
-// Every trash bin in every building displays the 1 picture in the folder (bins.jpg)
-const getPinPhoto = () => imgActualBins
+const getPinPhoto = (period) => period === 'thisWeek' ? imgThisWeekTrash : imgActualBins
 
 const binImageMap = {
   actual: imgActualBins,
@@ -50,6 +50,27 @@ const getReferencePinPosition = (pin) => {
   return {
     left: leftByBuilding[pin.buildingId]?.[pinIndex] || '50%',
     top: topByBuilding[pin.buildingId]?.[pinIndex] || '50%',
+  }
+}
+
+const getBinPin = (buildingId, floor, pinIdx) => {
+  const existingPin = campusMapData.pins.find(
+    (pin) => pin.buildingId === buildingId && pin.floor === floor && pin.pinIdx === pinIdx,
+  )
+  if (existingPin) return existingPin
+
+  const building = campusMapData.buildings.find((item) => item.id === buildingId)
+  const buildingName = building?.name || buildingId
+  return {
+    id: `PIN-${buildingId}-F${floor}-${pinIdx}`,
+    buildingId,
+    buildingName,
+    floor,
+    totalFloors: building?.floors || 1,
+    pinIdx,
+    name: `${buildingName} Pin ${pinIdx}`,
+    location: `${buildingName} · Floor ${floor}`,
+    wing: 'Waste collection point',
   }
 }
 
@@ -239,6 +260,35 @@ const Icons = {
   ),
 }
 
+const WasteLevelOverlay = ({ period }) => (
+  <svg
+    className={`bin-waste-overlay ${period}`}
+    viewBox="0 0 1000 625"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    {period === 'lastWeek' ? (
+      <g className="waste-overlay-items">
+        <path d="M83 522l13-20 27-4 9-18 18 8 14-11 20 15 1 21-18 21-33 3-21-9z" fill="#e1f3e5" stroke="#548064" strokeWidth="4" />
+        <path d="M188 483l39-13 22 13-8 25-32 10-25-15z" fill="#faf7e9" stroke="#9c9275" strokeWidth="3" />
+        <path d="M244 531l19-16 28 10 3 22-25 9-23-10z" fill="#e6f0dc" stroke="#839477" strokeWidth="3" />
+        <path d="M371 511l12-22 24-8 18 12-4 20-22 13-23-5z" fill="#eee7d8" stroke="#94836c" strokeWidth="4" />
+        <path d="M432 480l36-14 25 13-9 25-36 8-22-14z" fill="#f8f2e4" stroke="#a5977f" strokeWidth="3" />
+        <path d="M518 522l20-18 31 10 4 23-26 10-27-9z" fill="#e9dfcc" stroke="#94836c" strokeWidth="3" />
+        <path d="M711 518l15-22 27-5 14 12-5 23-23 13-25-7z" fill="#f5d9d9" stroke="#a86464" strokeWidth="4" />
+        <path d="M782 480l38-12 24 14-8 25-35 9-24-16z" fill="#fff0e8" stroke="#b37c68" strokeWidth="3" />
+        <path d="M870 526l20-17 29 10 4 23-28 10-25-9z" fill="#f4d5ca" stroke="#b37c68" strokeWidth="3" />
+      </g>
+    ) : (
+      <g className="waste-overlay-items">
+        <path d="M168 532l18-12 17 7-3 15-20 6z" fill="#faf7e9" stroke="#9c9275" strokeWidth="3" />
+        <path d="M492 533l15-12 18 7-4 15-20 5z" fill="#eee7d8" stroke="#94836c" strokeWidth="3" />
+        <path d="M839 532l17-12 18 7-4 15-20 5z" fill="#f5d9d9" stroke="#a86464" strokeWidth="3" />
+      </g>
+    )}
+  </svg>
+)
+
 function App() {
   // Campus Interactive Map State (Focused on 3D Isometric View)
   const mapViewMode = '3D'
@@ -247,6 +297,7 @@ function App() {
   const [selectedMapFloor, setSelectedMapFloor] = useState('ALL')
   const [mapSearch, setMapSearch] = useState('')
   const [selectedMapBin, setSelectedMapBin] = useState(null)
+  const [selectedWastePeriod, setSelectedWastePeriod] = useState('thisWeek')
   const [hoveredPin, setHoveredPin] = useState(null)
   const [hoveredBuilding, setHoveredBuilding] = useState(null)
   const [isPhotoZoomed, setIsPhotoZoomed] = useState(false)
@@ -322,6 +373,19 @@ function App() {
   const displayPinForDock = useMemo(() => {
     return hoveredPin || selectedMapBin || canvasMapPins[0] || null
   }, [hoveredPin, selectedMapBin, canvasMapPins])
+  const selectedBinUpdatedAt = useMemo(
+    () => new Date(),
+    [selectedMapBin?.id],
+  )
+  const selectedWasteTrend = useMemo(() => {
+    const lastWeek = Math.floor(Math.random() * 61) + 30
+    const thisWeek = Math.floor(Math.random() * (lastWeek - 1)) + 1
+    return {
+      lastWeek,
+      thisWeek,
+      reduction: lastWeek - thisWeek,
+    }
+  }, [selectedMapBin?.id])
 
   const handleSelectBuildingFromMap = (buildingId) => {
     setSelectedMapBuilding(buildingId)
@@ -334,6 +398,15 @@ function App() {
 
   const handleNextMapBin = () => {
     if (!selectedMapBin) return
+    if (selectedMapBin.source === 'building-gallery') {
+      const binCount = buildingBinCounts[selectedMapBin.buildingId] || 1
+      const nextPinIdx = selectedMapBin.pinIdx >= binCount ? 1 : selectedMapBin.pinIdx + 1
+      setSelectedMapBin({
+        ...getBinPin(selectedMapBin.buildingId, selectedMapBin.floor, nextPinIdx),
+        source: 'building-gallery',
+      })
+      return
+    }
     const idx = filteredMapPins.findIndex((p) => p.id === selectedMapBin.id)
     if (idx >= 0 && idx < filteredMapPins.length - 1) {
       setSelectedMapBin(filteredMapPins[idx + 1])
@@ -344,6 +417,15 @@ function App() {
 
   const handlePrevMapBin = () => {
     if (!selectedMapBin) return
+    if (selectedMapBin.source === 'building-gallery') {
+      const binCount = buildingBinCounts[selectedMapBin.buildingId] || 1
+      const prevPinIdx = selectedMapBin.pinIdx <= 1 ? binCount : selectedMapBin.pinIdx - 1
+      setSelectedMapBin({
+        ...getBinPin(selectedMapBin.buildingId, selectedMapBin.floor, prevPinIdx),
+        source: 'building-gallery',
+      })
+      return
+    }
     const idx = filteredMapPins.findIndex((p) => p.id === selectedMapBin.id)
     if (idx > 0) {
       setSelectedMapBin(filteredMapPins[idx - 1])
@@ -1509,16 +1591,25 @@ function App() {
 
                 return visibleFloors.flatMap((floor) =>
                   Array.from({ length: binsPerFloor }, (_, index) => (
-                    <div
+                    <button
+                      type="button"
                       key={`gallery-bin-${buildingFloorModal}-${floor}-${index + 1}`}
                       className="building-bin-photo-card"
+                      aria-label={`View ${buildingFloorModal} Floor ${floor} Bin ${index + 1} details`}
+                      onClick={() => {
+                        setBuildingFloorModal(null)
+                        setSelectedMapBin({
+                          ...getBinPin(buildingFloorModal, floor, index + 1),
+                          source: 'building-gallery',
+                        })
+                      }}
                     >
                       <img src={imgActualBins} alt={`${buildingFloorModal} Floor ${floor} Bin ${index + 1}`} />
                       <div className="building-bin-photo-footer">
                         <strong>Bin {index + 1}</strong>
                         <span>Floor {floor}</span>
                       </div>
-                    </div>
+                    </button>
                   ))
                 )
               })()}
@@ -1568,12 +1659,19 @@ function App() {
                   <div className="blueprint-reticle bottom-right"></div>
 
                   <img
-                    src={getPinPhoto(selectedMapBin)}
+                    src={getPinPhoto(selectedWastePeriod)}
                     alt={selectedMapBin.name}
                     className="bin-inspection-img"
                   />
+                  {selectedWastePeriod === 'lastWeek' && (
+                    <WasteLevelOverlay period={selectedWastePeriod} />
+                  )}
                   <div className="photo-overlay-watermark">
-                    <span className="watermark-tag mono-text">CIT-U BIN STATION // VERIFIED PHOTO</span>
+                    <span className="watermark-tag mono-text">
+                      {selectedWastePeriod === 'lastWeek'
+                        ? 'LAST WEEK // ILLUSTRATIVE OVERLAY'
+                        : 'THIS WEEK // UPLOADED PHOTO'}
+                    </span>
                   </div>
                   <button
                     className="btn-photo-expand"
@@ -1588,10 +1686,10 @@ function App() {
                   </button>
                 </div>
 
-                {/* 4-STREAM RECEPTACLE COLOR CODING VISUAL */}
+                {/* 3-STREAM RECEPTACLE COLOR CODING VISUAL */}
                 <div className="bin-streams-panel">
                   <div className="streams-header">
-                    <span className="streams-title mono-text">OFFICIAL 4-STREAM CIT-U COLOR CODE</span>
+                    <span className="streams-title mono-text">OFFICIAL 3-STREAM CIT-U COLOR CODE</span>
                     <span className="streams-sub mono-text">Balcony Corridor Standard</span>
                   </div>
                   <div className="streams-chips-grid">
@@ -1602,13 +1700,6 @@ function App() {
                         <span className="stream-desc mono-text">Green Receptacle</span>
                       </div>
                     </div>
-                    <div className="stream-chip residual">
-                      <span className="stream-dot"></span>
-                      <div className="stream-info">
-                        <strong className="stream-name">Residuals</strong>
-                        <span className="stream-desc mono-text">Black Receptacle</span>
-                      </div>
-                    </div>
                     <div className="stream-chip recyclables">
                       <span className="stream-dot"></span>
                       <div className="stream-info">
@@ -1616,11 +1707,11 @@ function App() {
                         <span className="stream-desc mono-text">Red · CIT-U Seal</span>
                       </div>
                     </div>
-                    <div className="stream-chip special">
+                    <div className="stream-chip residual">
                       <span className="stream-dot"></span>
                       <div className="stream-info">
-                        <strong className="stream-name">Special Waste</strong>
-                        <span className="stream-desc mono-text">Yellow Receptacle</span>
+                        <strong className="stream-name">Residuals</strong>
+                        <span className="stream-desc mono-text">Black Receptacle</span>
                       </div>
                     </div>
                   </div>
@@ -1634,7 +1725,11 @@ function App() {
                   </button>
                   <div className="nav-pin-counter-wrap">
                     <span className="nav-pin-counter mono-text">
-                      PIN {filteredMapPins.findIndex((p) => p.id === selectedMapBin.id) + 1} OF {filteredMapPins.length}
+                      PIN {selectedMapBin.source === 'building-gallery'
+                        ? selectedMapBin.pinIdx
+                        : filteredMapPins.findIndex((p) => p.id === selectedMapBin.id) + 1} OF {selectedMapBin.source === 'building-gallery'
+                        ? buildingBinCounts[selectedMapBin.buildingId] || 1
+                        : filteredMapPins.length}
                     </span>
                     <span className="nav-pin-sub mono-text">USE ← / → KEYS</span>
                   </div>
@@ -1648,59 +1743,46 @@ function App() {
               {/* RIGHT COLUMN: ENHANCED MINIMALIST — Bins 1 & 2 + Floor Gauge + Floor Nav */}
               <div className="bin-modal-info-column bin-modal-info-minimal">
 
-                {/* Bins 1 & 2 Cards */}
-                <div className="minimal-bins-section">
-                  <div className="minimal-bins-header-row">
-                    <span className="minimal-bins-header">RECEPTACLE STATIONS</span>
-                    <span className="minimal-bins-count mono-text">2 UNITS</span>
+                <div className="bin-waste-update">
+                  <div className="bin-waste-update-header">
+                    <div className="bin-waste-update-heading">
+                      <span className="bin-waste-update-title">WASTE TREND</span>
+                      <span className="bin-waste-update-sample">SAMPLE</span>
+                    </div>
+                    <span className="bin-waste-update-reduction">
+                      ↓ {selectedWasteTrend.reduction} percentage points
+                    </span>
                   </div>
-
-                  <div className="minimal-bins-list">
-                    {/* Bin 1 Card */}
-                    <div className="minimal-bin-chip active">
-                      <div className="minimal-bin-icon-wrap">
-                        <Icons.Trash2 />
-                      </div>
-                      <div className="minimal-bin-chip-info">
-                        <div className="minimal-bin-title-row">
-                          <span className="minimal-bin-chip-num">Bin 1</span>
-                          <span className="minimal-bin-tag primary mono-text">PRIMARY</span>
-                        </div>
-                        <span className="minimal-bin-chip-loc mono-text">
-                          {selectedMapBin.buildingId} · Floor {selectedMapBin.floor} · Corridor
-                        </span>
-                        <div className="minimal-stream-dots" title="4-Stream Receptacles: Bio, Residual, Recycle, Special">
-                          <span className="stream-micro-dot bio" title="Biodegradable (Green)"></span>
-                          <span className="stream-micro-dot residual" title="Residuals (Black)"></span>
-                          <span className="stream-micro-dot recyclables" title="Recyclables (Red)"></span>
-                          <span className="stream-micro-dot special" title="Special (Yellow)"></span>
-                          <span className="stream-micro-label mono-text">4-STREAM</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Bin 2 Card */}
-                    <div className="minimal-bin-chip secondary">
-                      <div className="minimal-bin-icon-wrap">
-                        <Icons.Trash2 />
-                      </div>
-                      <div className="minimal-bin-chip-info">
-                        <div className="minimal-bin-title-row">
-                          <span className="minimal-bin-chip-num">Bin 2</span>
-                          <span className="minimal-bin-tag secondary mono-text">COMPANION</span>
-                        </div>
-                        <span className="minimal-bin-chip-loc mono-text">
-                          {selectedMapBin.buildingId} · Floor {selectedMapBin.floor} · Wing Bay
-                        </span>
-                        <div className="minimal-stream-dots" title="4-Stream Receptacles: Bio, Residual, Recycle, Special">
-                          <span className="stream-micro-dot bio" title="Biodegradable (Green)"></span>
-                          <span className="stream-micro-dot residual" title="Residuals (Black)"></span>
-                          <span className="stream-micro-dot recyclables" title="Recyclables (Red)"></span>
-                          <span className="stream-micro-dot special" title="Special (Yellow)"></span>
-                          <span className="stream-micro-label mono-text">4-STREAM</span>
-                        </div>
-                      </div>
-                    </div>
+                  <div
+                    className="bin-waste-metrics"
+                    aria-label={`Illustrative mixed waste trend from ${selectedWasteTrend.lastWeek} percent last week to ${selectedWasteTrend.thisWeek} percent this week`}
+                  >
+                    <button
+                      type="button"
+                      className={`bin-waste-metric ${selectedWastePeriod === 'lastWeek' ? 'selected' : ''}`}
+                      onClick={() => setSelectedWastePeriod('lastWeek')}
+                      aria-pressed={selectedWastePeriod === 'lastWeek'}
+                    >
+                      <span>LAST WEEK</span>
+                      <strong>{selectedWasteTrend.lastWeek}%</strong>
+                    </button>
+                    <span className="bin-waste-trend-arrow" aria-hidden="true">→</span>
+                    <button
+                      type="button"
+                      className={`bin-waste-metric current ${selectedWastePeriod === 'thisWeek' ? 'selected' : ''}`}
+                      onClick={() => setSelectedWastePeriod('thisWeek')}
+                      aria-pressed={selectedWastePeriod === 'thisWeek'}
+                    >
+                      <span>THIS WEEK</span>
+                      <strong>{selectedWasteTrend.thisWeek}%</strong>
+                    </button>
+                  </div>
+                  <p>Better segregation is helping reduce mixed trash.</p>
+                  <div className="bin-waste-update-footer">
+                    <span className="bin-waste-update-note">Illustrative figures · not live data</span>
+                    <time dateTime={selectedBinUpdatedAt.toISOString()}>
+                      Viewed {selectedBinUpdatedAt.toLocaleString()}
+                    </time>
                   </div>
                 </div>
 
@@ -1709,7 +1791,10 @@ function App() {
                   const bldg = campusMapData.buildings.find(b => b.id === selectedMapBin.buildingId)
                   const totalFloors = bldg?.floors || 1
                   const currentFloor = selectedMapBin.floor
-                  const allPinsForBuilding = campusMapData.pins.filter(p => p.buildingId === selectedMapBin.buildingId && p.pinIdx === selectedMapBin.pinIdx)
+                  const allPinsForBuilding = Array.from(
+                    { length: totalFloors },
+                    (_, index) => getBinPin(selectedMapBin.buildingId, index + 1, selectedMapBin.pinIdx),
+                  )
 
                   return (
                     <>
@@ -1755,7 +1840,12 @@ function App() {
                                 key={fl}
                                 className={`minimal-floor-btn ${isCurrent ? 'active' : ''}`}
                                 onClick={() => {
-                                  if (pinOnFloor) setSelectedMapBin(pinOnFloor)
+                                  if (pinOnFloor) {
+                                    setSelectedMapBin({
+                                      ...pinOnFloor,
+                                      ...(selectedMapBin.source === 'building-gallery' ? { source: 'building-gallery' } : {}),
+                                    })
+                                  }
                                   setActiveFloorLevel(fl)
                                 }}
                                 title={`Switch to Floor ${fl}`}
@@ -1806,13 +1896,18 @@ function App() {
             </div>
             <div className="lightbox-img-wrapper">
               <img
-                src={getPinPhoto(selectedMapBin)}
+                src={getPinPhoto(selectedWastePeriod)}
                 alt={selectedMapBin.name}
                 className="lightbox-full-img"
               />
+              {selectedWastePeriod === 'lastWeek' && (
+                <WasteLevelOverlay period={selectedWastePeriod} />
+              )}
             </div>
             <div className="lightbox-footer mono-text">
-              CIT-U OFFICIAL RECEPTACLE PHOTOGRAPH · 4-STREAM BALCONY PLACEMENT
+              {selectedWastePeriod === 'lastWeek'
+                ? 'LAST WEEK · ILLUSTRATIVE WASTE VIEW'
+                : 'THIS WEEK · PROVIDED BIN PHOTO'} · 3-STREAM PLACEMENT
             </div>
           </div>
         </div>
