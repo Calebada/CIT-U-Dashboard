@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import {
   campusMapData,
 } from './data'
@@ -19,6 +19,91 @@ const buildingBinCounts = {
 }
 
 const getPinPhoto = (period) => period === 'thisWeek' ? imgThisWeekTrash : imgActualBins
+
+const buildingPhotoGroups = Object.entries(
+  import.meta.glob('./image/*/*.{jpg,jpeg,png,webp}', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  }),
+).reduce((groups, [path, url]) => {
+  const buildingId = path.split('/')[2].toUpperCase()
+  if (!groups[buildingId]) groups[buildingId] = []
+  groups[buildingId].push({ path, url })
+  return groups
+}, {})
+
+Object.values(buildingPhotoGroups).forEach((photos) => {
+  photos.sort((left, right) => {
+    const getNumber = (path) => Number(path.match(/\((\d+)\)(?=\.[^.]+$)/)?.[1] || 0)
+    return getNumber(left.path) - getNumber(right.path)
+  })
+})
+
+const getBuildingBinPhoto = (buildingId, floor, binIdx) => {
+  const photos = buildingPhotoGroups[buildingId] || []
+  const binsPerFloor = buildingBinCounts[buildingId] || 1
+  const photoIndex = (floor - 1) * binsPerFloor + binIdx - 1
+  return photos[photoIndex]?.url || imgActualBins
+}
+
+const binPhotoDatabaseName = 'citu-waste-bin-photos'
+const binPhotoStoreName = 'bin-photos'
+
+const openBinPhotoDatabase = () => new Promise((resolve, reject) => {
+  if (!window.indexedDB) {
+    reject(new Error('Browser storage is unavailable.'))
+    return
+  }
+
+  const request = window.indexedDB.open(binPhotoDatabaseName, 1)
+  request.onupgradeneeded = () => {
+    const database = request.result
+    if (!database.objectStoreNames.contains(binPhotoStoreName)) {
+      database.createObjectStore(binPhotoStoreName)
+    }
+  }
+  request.onsuccess = () => resolve(request.result)
+  request.onerror = () => reject(request.error || new Error('Could not open browser storage.'))
+})
+
+const loadBinPhoto = async (binId) => {
+  const database = await openBinPhotoDatabase()
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(binPhotoStoreName, 'readonly')
+    const request = transaction.objectStore(binPhotoStoreName).get(binId)
+    request.onsuccess = () => resolve(request.result || null)
+    transaction.oncomplete = () => database.close()
+    transaction.onerror = () => {
+      database.close()
+      reject(transaction.error || new Error('Could not load the saved bin photo.'))
+    }
+    transaction.onabort = () => {
+      database.close()
+      reject(transaction.error || new Error('Loading the saved bin photo was cancelled.'))
+    }
+  })
+}
+
+const saveBinPhoto = async (binId, file) => {
+  const database = await openBinPhotoDatabase()
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(binPhotoStoreName, 'readwrite')
+    transaction.objectStore(binPhotoStoreName).put(file, binId)
+    transaction.oncomplete = () => {
+      database.close()
+      resolve()
+    }
+    transaction.onerror = () => {
+      database.close()
+      reject(transaction.error || new Error('Could not save the bin photo.'))
+    }
+    transaction.onabort = () => {
+      database.close()
+      reject(transaction.error || new Error('Saving the bin photo was cancelled.'))
+    }
+  })
+}
 
 const binImageMap = {
   actual: imgActualBins,
@@ -260,35 +345,6 @@ const Icons = {
   ),
 }
 
-const WasteLevelOverlay = ({ period }) => (
-  <svg
-    className={`bin-waste-overlay ${period}`}
-    viewBox="0 0 1000 625"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-  >
-    {period === 'lastWeek' ? (
-      <g className="waste-overlay-items">
-        <path d="M83 522l13-20 27-4 9-18 18 8 14-11 20 15 1 21-18 21-33 3-21-9z" fill="#e1f3e5" stroke="#548064" strokeWidth="4" />
-        <path d="M188 483l39-13 22 13-8 25-32 10-25-15z" fill="#faf7e9" stroke="#9c9275" strokeWidth="3" />
-        <path d="M244 531l19-16 28 10 3 22-25 9-23-10z" fill="#e6f0dc" stroke="#839477" strokeWidth="3" />
-        <path d="M371 511l12-22 24-8 18 12-4 20-22 13-23-5z" fill="#eee7d8" stroke="#94836c" strokeWidth="4" />
-        <path d="M432 480l36-14 25 13-9 25-36 8-22-14z" fill="#f8f2e4" stroke="#a5977f" strokeWidth="3" />
-        <path d="M518 522l20-18 31 10 4 23-26 10-27-9z" fill="#e9dfcc" stroke="#94836c" strokeWidth="3" />
-        <path d="M711 518l15-22 27-5 14 12-5 23-23 13-25-7z" fill="#f5d9d9" stroke="#a86464" strokeWidth="4" />
-        <path d="M782 480l38-12 24 14-8 25-35 9-24-16z" fill="#fff0e8" stroke="#b37c68" strokeWidth="3" />
-        <path d="M870 526l20-17 29 10 4 23-28 10-25-9z" fill="#f4d5ca" stroke="#b37c68" strokeWidth="3" />
-      </g>
-    ) : (
-      <g className="waste-overlay-items">
-        <path d="M168 532l18-12 17 7-3 15-20 6z" fill="#faf7e9" stroke="#9c9275" strokeWidth="3" />
-        <path d="M492 533l15-12 18 7-4 15-20 5z" fill="#eee7d8" stroke="#94836c" strokeWidth="3" />
-        <path d="M839 532l17-12 18 7-4 15-20 5z" fill="#f5d9d9" stroke="#a86464" strokeWidth="3" />
-      </g>
-    )}
-  </svg>
-)
-
 function App() {
   // Campus Interactive Map State (Focused on 3D Isometric View)
   const mapViewMode = '3D'
@@ -298,6 +354,12 @@ function App() {
   const [mapSearch, setMapSearch] = useState('')
   const [selectedMapBin, setSelectedMapBin] = useState(null)
   const [selectedWastePeriod, setSelectedWastePeriod] = useState('thisWeek')
+  const [storedBinPhoto, setStoredBinPhoto] = useState(null)
+  const [binPhotoObjectUrl, setBinPhotoObjectUrl] = useState(null)
+  const [binPhotoError, setBinPhotoError] = useState('')
+  const [isSavingBinPhoto, setIsSavingBinPhoto] = useState(false)
+  const photoUploadInputRef = useRef(null)
+  const binPhotoLoadVersionRef = useRef(0)
   const [hoveredPin, setHoveredPin] = useState(null)
   const [hoveredBuilding, setHoveredBuilding] = useState(null)
   const [isPhotoZoomed, setIsPhotoZoomed] = useState(false)
@@ -310,6 +372,81 @@ function App() {
   const [buildingFloorModal, setBuildingFloorModal] = useState(null)
   const [selectedBuildingFloor, setSelectedBuildingFloor] = useState('ALL')
   const [buildingBinGallery, setBuildingBinGallery] = useState(null)
+  const selectedBinPhotoKey = selectedMapBin
+    ? `${selectedMapBin.id}:${selectedWastePeriod}`
+    : null
+  const activeStoredBinPhoto = storedBinPhoto?.key === selectedBinPhotoKey
+    ? storedBinPhoto.blob
+    : null
+  const selectedBinPhotoUrl = storedBinPhoto?.key === selectedBinPhotoKey && binPhotoObjectUrl
+    ? binPhotoObjectUrl.url
+    : selectedMapBin?.source === 'building-gallery'
+      ? getBuildingBinPhoto(selectedMapBin.buildingId, selectedMapBin.floor, selectedMapBin.pinIdx)
+      : getPinPhoto(selectedWastePeriod)
+
+  useEffect(() => {
+    let cancelled = false
+    const loadVersion = ++binPhotoLoadVersionRef.current
+    setStoredBinPhoto(null)
+    setBinPhotoError('')
+
+    if (!selectedBinPhotoKey) return () => { cancelled = true }
+
+    loadBinPhoto(selectedBinPhotoKey)
+      .then((blob) => {
+        if (!cancelled && loadVersion === binPhotoLoadVersionRef.current && blob) {
+          setStoredBinPhoto({ key: selectedBinPhotoKey, blob })
+        }
+      })
+      .catch((error) => {
+        if (!cancelled && loadVersion === binPhotoLoadVersionRef.current) {
+          console.error('Unable to load the saved bin photo:', error)
+          setBinPhotoError('Could not load this bin’s saved photo.')
+        }
+      })
+
+    return () => { cancelled = true }
+  }, [selectedBinPhotoKey])
+
+  useEffect(() => {
+    if (!activeStoredBinPhoto) {
+      setBinPhotoObjectUrl(null)
+      return
+    }
+
+    const url = URL.createObjectURL(activeStoredBinPhoto)
+    setBinPhotoObjectUrl({ key: selectedBinPhotoKey, url })
+    return () => URL.revokeObjectURL(url)
+  }, [activeStoredBinPhoto, selectedBinPhotoKey])
+
+  const handleBinPhotoUpload = async (event) => {
+    const file = event.currentTarget.files?.[0]
+    event.currentTarget.value = ''
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setBinPhotoError('Choose an image file to update this bin photo.')
+      return
+    }
+
+    if (!selectedBinPhotoKey) {
+      setBinPhotoError('Select a bin before uploading a photo.')
+      return
+    }
+
+    ++binPhotoLoadVersionRef.current
+    setIsSavingBinPhoto(true)
+    setBinPhotoError('')
+    try {
+      await saveBinPhoto(selectedBinPhotoKey, file)
+      setStoredBinPhoto({ key: selectedBinPhotoKey, blob: file })
+    } catch (error) {
+      console.error('Unable to save the uploaded bin photo:', error)
+      setBinPhotoError('Could not save this photo in browser storage. Try another image.')
+    } finally {
+      setIsSavingBinPhoto(false)
+    }
+  }
 
   // Active building metadata
   const activeBuilding = useMemo(() => {
@@ -378,7 +515,12 @@ function App() {
     [selectedMapBin?.id],
   )
   const selectedWasteTrend = useMemo(() => {
-    const lastWeek = Math.floor(Math.random() * 9) + 2
+    const isRtlFloorOneBinOne = selectedMapBin?.buildingId === 'RTL'
+      && selectedMapBin?.floor === 1
+      && selectedMapBin?.pinIdx === 1
+    const lastWeek = isRtlFloorOneBinOne
+      ? 90
+      : Math.floor(Math.random() * 9) + 2
     const thisWeek = Math.floor(Math.random() * Math.min(5, lastWeek - 1)) + 1
     return {
       lastWeek,
@@ -509,7 +651,9 @@ function App() {
                   >
                     All Buildings ({campusMapData.buildings.length})
                   </button>
-                  {campusMapData.buildings.map((b) => (
+                  {campusMapData.buildings
+                    .filter((b) => !['ELEM', 'ACAD'].includes(b.id))
+                    .map((b) => (
                     <button
                       key={b.id}
                       className={`building-pill ${selectedMapBuilding === b.id ? 'active' : ''}`}
@@ -519,7 +663,7 @@ function App() {
                       <span>{b.shortName}</span>
                       <span className="pill-badge">{b.floors}F</span>
                     </button>
-                  ))}
+                    ))}
                 </div>
               </div>
 
@@ -603,7 +747,8 @@ function App() {
                 />
 
                 {campusMapData.buildings
-                  .filter((building) => selectedMapBuilding === 'ALL' || building.id === selectedMapBuilding)
+                  .filter((building) => !['ELEM', 'ACAD'].includes(building.id)
+                    && (selectedMapBuilding === 'ALL' || building.id === selectedMapBuilding))
                   .map((building) => (
                     <button
                       key={`reference-building-${building.id}`}
@@ -1413,7 +1558,8 @@ function App() {
                       )}
 
                       {/* --- CUSTOM ARCHITECTURAL SIGNAGE PLAQUE (STICKING WITH SHORT CODES) --- */}
-                      <g className="bldg-signage-plaque" filter="url(#plaque-shadow)">
+                      {!['ELEM', 'ACAD'].includes(bldg.id) && (
+                        <g className="bldg-signage-plaque" filter="url(#plaque-shadow)">
                         {/* Plaque Background Plate */}
                         <rect
                           x={px}
@@ -1467,7 +1613,8 @@ function App() {
                         >
                           {bldg.floors}F
                         </text>
-                      </g>
+                        </g>
+                      )}
                     </g>
                   )
                 })}
@@ -1551,16 +1698,6 @@ function App() {
             </div>
 
             <div className="building-gallery-floor-tabs">
-              <button
-                type="button"
-                className={selectedBuildingFloor === 'ALL' ? 'active' : ''}
-                onClick={() => {
-                  setSelectedBuildingFloor('ALL')
-                  setSelectedMapFloor('ALL')
-                }}
-              >
-                All Floors
-              </button>
               {Array.from(
                 { length: campusMapData.buildings.find((building) => building.id === buildingFloorModal)?.floors || 1 },
                 (_, index) => index + 1
@@ -1604,7 +1741,10 @@ function App() {
                         })
                       }}
                     >
-                      <img src={imgActualBins} alt={`${buildingFloorModal} Floor ${floor} Bin ${index + 1}`} />
+                      <img
+                        src={getBuildingBinPhoto(buildingFloorModal, floor, index + 1)}
+                        alt={`${buildingFloorModal} Floor ${floor} Bin ${index + 1}`}
+                      />
                       <div className="building-bin-photo-footer">
                         <strong>Bin {index + 1}</strong>
                         <span>Floor {floor}</span>
@@ -1659,20 +1799,44 @@ function App() {
                   <div className="blueprint-reticle bottom-right"></div>
 
                   <img
-                    src={getPinPhoto(selectedWastePeriod)}
+                    src={selectedBinPhotoUrl}
                     alt={selectedMapBin.name}
                     className="bin-inspection-img"
                   />
-                  {selectedWastePeriod === 'lastWeek' && (
-                    <WasteLevelOverlay period={selectedWastePeriod} />
-                  )}
                   <div className="photo-overlay-watermark">
                     <span className="watermark-tag mono-text">
-                      {selectedWastePeriod === 'lastWeek'
-                        ? 'LAST WEEK // ILLUSTRATIVE OVERLAY'
-                        : 'THIS WEEK // UPLOADED PHOTO'}
+                      {storedBinPhoto?.key === selectedBinPhotoKey
+                        ? `${selectedWastePeriod === 'lastWeek' ? 'LAST WEEK' : 'THIS WEEK'} // CUSTOM PHOTO`
+                        : selectedWastePeriod === 'lastWeek'
+                          ? 'LAST WEEK // BIN PHOTO'
+                          : 'THIS WEEK // BIN PHOTO'}
                     </span>
                   </div>
+                  <input
+                    ref={photoUploadInputRef}
+                    className="bin-photo-file-input"
+                    type="file"
+                    accept="image/*"
+                    aria-label={`Upload photo for ${selectedMapBin.name}`}
+                    onChange={handleBinPhotoUpload}
+                  />
+                  <button
+                    type="button"
+                    className="btn-photo-upload"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      photoUploadInputRef.current?.click()
+                    }}
+                    disabled={isSavingBinPhoto}
+                    title="Upload or replace this bin photo"
+                  >
+                    <Icons.Camera />
+                    <span>
+                      {isSavingBinPhoto
+                        ? 'Saving Photo...'
+                        : `Upload ${selectedWastePeriod === 'lastWeek' ? 'Last Week' : 'This Week'} Photo`}
+                    </span>
+                  </button>
                   <button
                     className="btn-photo-expand"
                     onClick={(e) => {
@@ -1685,6 +1849,9 @@ function App() {
                     <span>Click to Zoom</span>
                   </button>
                 </div>
+                {binPhotoError && (
+                  <p className="bin-photo-upload-error" role="alert">{binPhotoError}</p>
+                )}
 
                 {/* 3-STREAM RECEPTACLE COLOR CODING VISUAL */}
                 <div className="bin-streams-panel">
@@ -1896,17 +2063,14 @@ function App() {
             </div>
             <div className="lightbox-img-wrapper">
               <img
-                src={getPinPhoto(selectedWastePeriod)}
+                src={selectedBinPhotoUrl}
                 alt={selectedMapBin.name}
                 className="lightbox-full-img"
               />
-              {selectedWastePeriod === 'lastWeek' && (
-                <WasteLevelOverlay period={selectedWastePeriod} />
-              )}
             </div>
             <div className="lightbox-footer mono-text">
               {selectedWastePeriod === 'lastWeek'
-                ? 'LAST WEEK · ILLUSTRATIVE WASTE VIEW'
+                ? 'LAST WEEK · BIN PHOTO'
                 : 'THIS WEEK · PROVIDED BIN PHOTO'} · 3-STREAM PLACEMENT
             </div>
           </div>
