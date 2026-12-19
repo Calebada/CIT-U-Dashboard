@@ -42,3 +42,16 @@ npm run build --prefix citu-waste-dashboard
 ```
 
 The production build is written to `citu-waste-dashboard/dist`.
+
+## Deploy to Vercel
+
+Configure the Vercel project to deploy the integrated dashboard:
+
+- **Root Directory:** `citu-waste-dashboard`
+- **Framework Preset:** Vite
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- Keep dependency installation set to npm (Vercel's default).
+- Enable **Include source files outside of the Root Directory** because the embedded directory imports code and images from the repository-level `src/` folder.
+
+Do not commit `node_modules`; Vercel must install dependencies for its Linux build environment. The repository `.gitignore` excludes the root and dashboard dependency folders.
